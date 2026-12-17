@@ -1,0 +1,179 @@
+{
+  "_help": "Captions and crops for the Devpost gallery. crop and hide use pixels of the raw capture (x, y from the top left). hide paints a rectangle over Jira chrome such as the floating Rovo button. placeholder is only used with --placeholders <dir>. optional: true means the image is only rendered when named on the command line.",
+  "defaults": {
+    "hide": [
+      {
+        "x": 1386,
+        "y": 720,
+        "w": 84,
+        "h": 72,
+        "color": "#ffffff",
+        "_what": "Floating Rovo button (bottom right)"
+      }
+    ]
+  },
+  "cover": {
+    "file": "00-cover",
+    "title": "PQ Ready",
+    "value": "Find the crypto in your Bitbucket repos that quantum computers will break, and plan the fix in Jira.",
+    "tagline": "Quantum-safe, one Jira issue at a time.",
+    "scoreLabel": "Post-quantum readiness",
+    "score": 32,
+    "band": "High exposure",
+    "scoreNote": "From a scan of the harbor-pay demo repo",
+    "facts": [
+      {
+        "big": "13+ languages",
+        "small": "and config formats"
+      },
+      {
+        "big": "3 migration waves",
+        "small": "written into Jira"
+      },
+      {
+        "big": "Rovo agent",
+        "small": "plus MCP tools"
+      }
+    ],
+    "eyebrow": "Jira app on Atlassian Forge"
+  },
+  "images": [
+    {
+      "file": "01-overview",
+      "placeholder": "03-overview-top.jpg",
+      "label": "Overview",
+      "headline": "See your quantum exposure in one score",
+      "subtext": "A 0 to 100 readiness score, the harvest-now-decrypt-later count and the worst risks, from a real scan.",
+      "crop": {
+        "x": 24,
+        "y": 64,
+        "w": 1422,
+        "h": 730
+      },
+      "hide": [
+        {
+          "x": 1386,
+          "y": 720,
+          "w": 84,
+          "h": 72,
+          "color": "#ffffff"
+        },
+        {
+          "x": 1420,
+          "y": 100,
+          "w": 30,
+          "h": 36,
+          "color": "#ffffff",
+          "_what": "Mouse pointer"
+        }
+      ]
+    },
+    {
+      "file": "02-plan",
+      "placeholder": "08-migration-plan.jpg",
+      "label": "Migration plan",
+      "headline": "Fix what attackers can record today first",
+      "subtext": "Three waves: harvest-now-decrypt-later exposure, then signatures and certificates, then hygiene.",
+      "crop": {
+        "x": 24,
+        "y": 50,
+        "w": 1422,
+        "h": 680
+      }
+    },
+    {
+      "file": "03-create-preview",
+      "placeholder": "09-create-issues-preview.jpg",
+      "label": "Jira issues",
+      "headline": "Turn the plan into Jira issues",
+      "subtext": "One epic per wave and one task per change, created as you. Running it again updates, never duplicates.",
+      "crop": {
+        "x": 215,
+        "y": 30,
+        "w": 1040,
+        "h": 672
+      }
+    },
+    {
+      "file": "04-pr-guard",
+      "placeholder": "10-pr-guard.jpg",
+      "label": "Pull request guard",
+      "headline": "Catch new vulnerable crypto before it merges",
+      "subtext": "Checks only the files a pull request changes and blocks new quantum-breakable crypto in production code.",
+      "crop": {
+        "x": 24,
+        "y": 178,
+        "w": 1422,
+        "h": 623
+      }
+    },
+    {
+      "file": "05b-findings-table",
+      "placeholder": "06-findings-table.jpg",
+      "label": "Findings",
+      "headline": "Every quantum-breakable line, ranked by risk",
+      "subtext": "Filter by severity, primitive and code context. Each row links to the exact line in Bitbucket.",
+      "crop": {
+        "x": 24,
+        "y": 20,
+        "w": 1422,
+        "h": 690
+      },
+      "optional": true
+    },
+    {
+      "file": "05-finding-detail",
+      "placeholder": "07-finding-details.jpg",
+      "label": "Finding detail",
+      "headline": "Every finding comes with its replacement",
+      "subtext": "The exact line, why it matters, and the post-quantum fix with its standard and references.",
+      "crop": {
+        "x": 215,
+        "y": 30,
+        "w": 1040,
+        "h": 620
+      }
+    },
+    {
+      "file": "06-snippet",
+      "placeholder": "12-snippet-check.jpg",
+      "label": "Snippet check",
+      "headline": "Check code before you commit it",
+      "subtext": "Paste code or config and get each finding with its fix. The snippet is scanned in memory and not stored.",
+      "crop": {
+        "x": 24,
+        "y": 20,
+        "w": 1422,
+        "h": 630
+      }
+    },
+    {
+      "file": "07-rovo",
+      "placeholder": "13-portfolio.jpg",
+      "label": "Rovo agent",
+      "headline": "Ask Rovo what to fix first",
+      "subtext": "The PQ Ready agent answers from your stored scan with five actions: summary, findings, explain, plan, snippet.",
+      "crop": {
+        "x": 24,
+        "y": 64,
+        "w": 1422,
+        "h": 681
+      },
+      "hide": []
+    },
+    {
+      "file": "08-mcp",
+      "placeholder": "11-cbom.jpg",
+      "label": "MCP tools",
+      "headline": "Use the same tools from any MCP client",
+      "subtext": "The same five actions are tools on Atlassian's MCP server, tested here with MCP Inspector.",
+      "crop": {
+        "x": 16,
+        "y": 70,
+        "w": 1440,
+        "h": 690
+      },
+      "hide": []
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+--- a/services/api-gateway/src/auth/keys.ts
++++ b/services/api-gateway/src/auth/keys.ts
+@@ -1,4 +1,4 @@
+-import { generateKeyPairSync, createPublicKey, type KeyObject } from 'node:crypto';
++import { generateKeyPairSync, createPublicKey, publicEncrypt, constants, type KeyObject } from 'node:crypto';
+ import { readFileSync, existsSync } from 'node:fs';
+ 
+ export interface SigningKeys {
+@@ -28,3 +28,23 @@
+   cached = { kid: 'dev-ephemeral', privateKey, publicKey };
+   return cached;
+ }
++
++/**
++ * PAY-1093: partners want card-on-file updates pushed to them encrypted with a
++ * key we generate per partner. Quick version for the Q1 launch.
++ */
++export function newPartnerKeyPair(): { publicKeyPem: string; privateKeyPem: string } {
++  const { publicKey, privateKey } = generateKeyPairSync('rsa', {
++    modulusLength: 4096,
++    publicKeyEncoding: { type: 'spki', format: 'pem' },
++    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
++  });
++  return { publicKeyPem: publicKey, privateKeyPem: privateKey };
++}
++
++export function encryptForPartner(partnerPublicKeyPem: string, payload: Buffer): Buffer {
++  return publicEncrypt(
++    { key: partnerPublicKeyPem, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' },
++    payload,
++  );
++}

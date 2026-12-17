@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+*.local
+.DS_Store
+__pycache__/
+*.pyc
+coverage/
+.forge/
+
+# Never commit key material. The only exceptions are the fake demo fixtures and the
+# public test fixtures the scanner's unit tests need.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+!demo-repo/tests/fixtures/keys/*.pem
+!app/test/fixtures/**/*.pem
+.vercel/

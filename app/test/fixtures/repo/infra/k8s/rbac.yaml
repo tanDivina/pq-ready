@@ -1,0 +1,9 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: readers
+subjects:
+  - kind: Group
+    name: readers
+groups: readers
+# tls: settings are elsewhere

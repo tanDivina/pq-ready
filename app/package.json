@@ -1,0 +1,26 @@
+{
+  "name": "pq-ready",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "smoke": "node scripts/smoke.js",
+    "eval:demo": "node scripts/eval-demo.js",
+    "lint": "forge lint",
+    "check:forge": "node scripts/forge-offline-check.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support - PQ Ready</title>
+<meta name="description" content="Ask a question about the PQ Ready Jira app.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">PQ Ready</a>
+  <nav>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="/support/" aria-current="page">Support</a>
+  </nav>
+</header>
+<main>
+<h1>Support</h1>
+<p class="lead">Questions, bugs or privacy requests about PQ Ready.</p>
+<form id="support" novalidate>
+  <label for="name">Name</label>
+  <input id="name" name="name" autocomplete="name">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" required>
+  <label for="message">Message</label>
+  <textarea id="message" name="message" required></textarea>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button type="submit">Send</button>
+  <p class="error" id="err">That did not go through. Check your email address and try again.</p>
+</form>
+<div class="box thanks" id="thanks">
+  <p><strong>Thank you.</strong> Your message is in. We reply to the email address you gave.</p>
+</div>
+</main>
+<footer>
+  PQ Ready is made by Divina Endeavors LLC. It is not made or endorsed by Atlassian.
+</footer>
+<script src="https://hero-inbox-2026.web.app/inbox.js"></script>
+<script>
+document.getElementById('support').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var f = e.target, err = document.getElementById('err');
+  err.style.display = 'none';
+  if (f.website.value) return;
+  var email = f.email.value.trim(), message = f.message.value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !message) { err.style.display = 'block'; return; }
+  var btn = f.querySelector('button'); btn.disabled = true;
+  try {
+    var ok = await HeroInbox.submit({ site: 'pqready.hero-apps.com', form: 'support', email: email, name: f.name.value.trim(), message: message, lang: 'en', page: location.pathname });
+    if (!ok) throw new Error('not saved');
+    f.style.display = 'none';
+    document.getElementById('thanks').style.display = 'block';
+  } catch (x) { btn.disabled = false; err.style.display = 'block'; }
+});
+</script>
+</body>
+</html>

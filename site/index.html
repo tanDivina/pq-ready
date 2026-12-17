@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQ Ready: post-quantum readiness for Jira and Bitbucket</title>
+<meta name="description" content="PQ Ready finds quantum-vulnerable cryptography in Bitbucket repositories, shows what harvest-now-decrypt-later already exposes, and turns it into a migration plan in Jira.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">PQ Ready</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#screenshots">Screenshots</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="/support/">Support</a>
+  </nav>
+</header>
+<main>
+<h1>PQ Ready</h1>
+<p class="lead">A Jira app that finds the cryptography in your Bitbucket code that quantum computers will break, shows what harvest-now-decrypt-later already exposes, and turns it into a migration plan in your Jira project.</p>
+<p class="actions">
+  <a class="button" href="https://developer.atlassian.com/console/install/f6c777ac-784a-4c6e-aab2-3e662d5aeb27?signature=AYABeEV8BS6UXAG8%2FxR4XMrPq2sAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBvQes81urGvDPIUmn0grpZwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDEYrUQpF8c3Ef1ST9gIBEIA7%2BYV3TXhThDuZEKEnIrNoBgZmk1W7VV9pkfv78sNbOnNDLvH2ED1quOC6LDpMaX6qXjFzoHLyrHZi4igAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGCWEkNVdJTv8eO5DvIXh1VAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMmdtO9swdu4eIxdIzAgEQgDvtsUatA4zFCa9rq5JaLMoDWEfMZRzujuzwCnf8LaMnOSHHJaGK3TMbaS5LWwE1yp4MOkyA1mDnvWrrOQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATEmRcWd3Ih%2B8b6%2FH9KITugAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxXzD26gg0crmcfKP8CARCAO9OZTF0idpXINluWb2FKorARCAUlbWNBnq7KBWPNPHLwQxW2FhiUFYGJVBew%2BcIiz1%2BFDAZ9eXrNFQRnAgAAAAAMAAAQAAAAAAAAAAAAAAAAAHzx3yu9UWBCeuEyQ9uGkqj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIlGFkNqzxmqqPDlx7PDHZph0LX5prqcV8y0Po4MBK6a059XLa6oGnezg2jYAAZQRq0qn6p2wRoR%2Bwg3IhYw3LT1B8%3D&amp;product=jira">Install in Jira</a>
+  <a class="button secondary" href="#screenshots">See screenshots</a>
+</p>
+<p class="note">The install link is for Codegeist 2026 judges and testers. Pick your Jira Cloud site, accept the permissions, then open the PQ Ready tab in any Jira project. The repository field is prefilled with a public demo repository.</p>
+
+<figure class="cover">
+  <img src="/img/00-cover.png" width="1500" height="1000" fetchpriority="high" decoding="async"
+       alt="PQ Ready cover: post-quantum readiness for Jira and Bitbucket, from repository scan to migration plan in Jira">
+</figure>
+
+<h2 id="features">What it does</h2>
+<div class="features">
+  <section class="box">
+    <h3>Repo scan, readiness score and verdict</h3>
+    <p>Scan a Bitbucket repository from the PQ Ready tab of a Jira project. It finds RSA, ECDSA, ECDH, DH, DSA, 3DES, SHA-1 and other weak or quantum-vulnerable crypto in code and config, across 13+ languages and config formats. You get a readiness score from 0 to 100 with its formula filled in from the scan's own numbers, and a verdict: Ready, Mostly ready, Migration needed or High exposure. Every finding links to its file and line at the scanned commit. Skipped files are listed, not silently dropped.</p>
+  </section>
+  <section class="box">
+    <h3>Harvest-now-decrypt-later exposure</h3>
+    <p>An attacker can record encrypted traffic today and decrypt it once a large quantum computer exists. PQ Ready marks the findings that protect that kind of data, counts them on the dashboard and lets you filter the findings table to show only those.</p>
+  </section>
+  <section class="box">
+    <h3>3-wave migration plan, created as Jira issues</h3>
+    <p>Wave 1 stops harvest-now-decrypt-later exposure in production. Wave 2 covers signatures, certificates and tokens. Wave 3 covers hashes, tests and hygiene. Preview the plan, then create it in your project: one epic per wave and one issue per change, created as you. After a new scan, run it again and it updates the issues it created instead of adding duplicates.</p>
+  </section>
+  <section class="box">
+    <h3>Pull request guard</h3>
+    <p>Enter a pull request number. PQ Ready checks only the files it changes, at both commits, and reports the crypto the pull request adds. New quantum-breakable crypto at high or critical severity in production code gets the verdict "Would block the merge". The check runs on demand.</p>
+  </section>
+  <section class="box">
+    <h3>Snippet check</h3>
+    <p>Paste code or config to check it before you commit. The snippet is scanned in memory and nothing is stored.</p>
+  </section>
+  <section class="box">
+    <h3>CycloneDX 1.6 CBOM export</h3>
+    <p>A cryptography bill of materials for the repository: one cryptographic asset per algorithm, every occurrence as evidence, including post-quantum algorithms already in use. Hand it to security or compliance as the crypto inventory.</p>
+  </section>
+  <section class="box">
+    <h3>Portfolio view across repos</h3>
+    <p>The PQ Ready portfolio page lists every repository scanned on your site with its readiness score, findings, critical count, harvest-now-decrypt-later count and post-quantum crypto in use. Open any repository read-only.</p>
+  </section>
+  <section class="box">
+    <h3>Rovo agent</h3>
+    <p>Ask the PQ Ready agent in Rovo chat where you are most exposed or what to fix first this sprint. It answers only from stored scan results, through five actions: Scan summary, List findings, Explain finding, Migration plan and Check snippet. It does not make up findings, counts or scores.</p>
+  </section>
+  <section class="box">
+    <h3>Atlassian MCP tools</h3>
+    <p>The same five actions are available as 5 tools through Atlassian's MCP server, so a Rovo Studio agent or an outside MCP client can read your scan results and plan. A skill file in the repository tells third-party agents how to use them.</p>
+  </section>
+  <section class="box">
+    <h3>Delete stored results</h3>
+    <p>In PQ Ready settings, a Jira admin can delete every scan, migration plan and Jira issue mapping the app has stored on the site with one button. Settings and the saved Bitbucket token stay, and so do the Jira issues it created, because they are ordinary Jira issues.</p>
+  </section>
+</div>
+
+<div class="box privacy">
+  <h3>What happens to your code</h3>
+  <p>Repository code is read inside Forge, Atlassian's app platform, and scanned in memory. Only findings are stored, in the app's storage on your site, with anything that looks like a key or credential redacted from code excerpts. The app only contacts bitbucket.org and api.bitbucket.org, and we run no servers of our own. Details are in the <a href="/privacy/">privacy policy</a>.</p>
+</div>
+</main>
+
+<section id="screenshots" class="gallery">
+  <h2>Screenshots</h2>
+  <p class="sub">From a real scan of the demo repository, an invented payments monorepo with planted crypto. Click an image to open it full size.</p>
+  <div class="grid">
+    <figure>
+      <a href="/img/01-overview.png"><img src="/img/01-overview.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Overview tab in a Jira project: readiness score out of 100 with its verdict, harvest-now-decrypt-later count, findings by severity and by primitive"></a>
+      <figcaption>Overview: readiness score, verdict and exposure</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/02-plan.png"><img src="/img/02-plan.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Migration plan in three waves, each change listed with priority, effort and finding count, worst exposure first"></a>
+      <figcaption>3-wave migration plan</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/03-create-preview.png"><img src="/img/03-create-preview.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Preview before creating Jira issues: 26 to create, one epic per wave and one task per plan item, with a Create 26 issues button"></a>
+      <figcaption>Preview, then create the plan in Jira</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/04-pr-guard.png"><img src="/img/04-pr-guard.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Pull request guard result saying the pull request would block the merge, with the two lines that add RSA in production code"></a>
+      <figcaption>Pull request guard</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/05-finding-detail.png"><img src="/img/05-finding-detail.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Finding details for an RSA-2048 KMS key: severity, harvest now, decrypt later, the replacement, the reasoning and NIST references"></a>
+      <figcaption>Every finding explains its fix</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/06-snippet.png"><img src="/img/06-snippet.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Snippet check of an nginx config showing one critical ECDH key exchange finding and its replacement"></a>
+      <figcaption>Check a snippet before you commit</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/07-rovo.png"><img src="/img/07-rovo.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="Rovo chat with the PQ Ready agent answering what to fix first, naming wave 1 items with priority and effort"></a>
+      <figcaption>Rovo agent</figcaption>
+    </figure>
+    <figure>
+      <a href="/img/08-mcp.png"><img src="/img/08-mcp.png" width="1500" height="1000" loading="lazy" decoding="async"
+        alt="MCP Inspector connected to the Atlassian MCP server, listing the 5 PQ Ready tools and calling the scan summary"></a>
+      <figcaption>Atlassian MCP tools</figcaption>
+    </figure>
+  </div>
+</section>
+
+<main class="after">
+<p>PQ Ready was built for Codegeist 2026, Atlassian's developer hackathon. It runs on Atlassian Forge.</p>
+<p>Read the <a href="/privacy/">privacy policy</a> and the <a href="/terms/">terms</a>, or <a href="/support/">ask a question</a>.</p>
+</main>
+<footer>
+  PQ Ready is made by Divina Endeavors LLC. It is not made or endorsed by Atlassian.
+</footer>
+</body>
+</html>

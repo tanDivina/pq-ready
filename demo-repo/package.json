@@ -1,0 +1,6 @@
+{
+  "name": "harbor-pay",
+  "private": true,
+  "workspaces": ["services/api-gateway"],
+  "engines": { "node": ">=22" }
+}

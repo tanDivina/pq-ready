@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy - PQ Ready</title>
+<meta name="description" content="How the PQ Ready Jira app handles your data.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">PQ Ready</a>
+  <nav>
+    <a href="/privacy/" aria-current="page">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="/support/">Support</a>
+  </nav>
+</header>
+<main>
+<h1>Privacy policy</h1>
+<p class="updated">Last updated December 15, 2026</p>
+<p>This policy covers the PQ Ready app for Jira ("the app"), made by Divina Endeavors LLC ("we"). The app runs on Atlassian Forge, so it runs on Atlassian's infrastructure and stores its data in Atlassian's Forge app storage. We do not run our own servers for the app, and your code and scan results stay in Atlassian and Bitbucket.</p>
+
+<h2>What the app reads</h2>
+<ul>
+  <li><strong>Bitbucket repositories you ask it to scan.</strong> The app downloads the files of the repository and branch you enter, from bitbucket.org and api.bitbucket.org, and scans them in memory. These are the only outside hosts the app can contact.</li>
+  <li><strong>Jira data it needs to write the plan.</strong> The project's issue types and fields, and the issues it created earlier, so a second run updates them instead of creating duplicates.</li>
+  <li><strong>Code you paste into "Check a snippet"</strong> or into the Rovo agent. It is scanned in memory and not stored.</li>
+</ul>
+
+<h2>What the app stores</h2>
+<ul>
+  <li>Scan results: file paths, line numbers, algorithm names, severities and short code excerpts. Anything that looks like a key or credential is removed from excerpts before they are stored.</li>
+  <li>The migration plan and which Jira issue belongs to which plan item.</li>
+  <li>A Bitbucket token, only if a Jira admin saves one in PQ Ready settings to scan private repositories. It is kept in Forge's encrypted secret storage and is only sent to Bitbucket.</li>
+</ul>
+<p>The app does not store personal data such as names, email addresses or account IDs. Jira issues it creates are created as the user who clicks the button, like any issue that user creates by hand.</p>
+
+<h2>App logs</h2>
+<p>PQ Ready does not write log lines of its own, but Atlassian records errors from any Forge app, for example when a function crashes. Atlassian lets us, the app's developer, read these error logs to fix problems. They can contain repository names, file paths and error messages. A site admin can turn off our access to the logs, or view and download them, at admin.atlassian.com.</p>
+
+<h2>What we do not do</h2>
+<ul>
+  <li>We do not send your code or scan results to us or to any third party.</li>
+  <li>We do not use analytics, tracking or cookies in the app.</li>
+  <li>We do not sell or share data.</li>
+</ul>
+
+<h2>How long data is kept</h2>
+<p>Scan results stay in the app's storage on your site until a new scan replaces them, a Jira admin deletes them (PQ Ready settings, Stored results, Delete stored results), or the app is uninstalled. When the app is uninstalled, Atlassian removes its stored data under Forge's data retention rules. Jira issues the app created stay in your project, because they are ordinary Jira issues.</p>
+
+<h2>Questions</h2>
+<p>Use the <a href="/support/">support form</a>.</p>
+</main>
+<footer>
+  PQ Ready is made by Divina Endeavors LLC. It is not made or endorsed by Atlassian.
+</footer>
+</body>
+</html>

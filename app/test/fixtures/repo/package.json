@@ -1,0 +1,10 @@
+{
+  "name": "acme-platform",
+  "description": "Uses RSA keys",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.0",
+    "node-rsa": "^1.1.1",
+    "elliptic": "^6.6.0",
+    "@noble/post-quantum": "^0.4.0"
+  }
+}

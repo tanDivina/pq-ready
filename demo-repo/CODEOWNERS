@@ -1,0 +1,7 @@
+/services/api-gateway/     @harbor-pay/platform
+/services/payments-service/ @harbor-pay/payments
+/services/ledger/          @harbor-pay/ledger
+/services/fx-rates/        @harbor-pay/ledger
+/services/notifications/   @harbor-pay/growth
+/infra/                    @harbor-pay/sre
+/mobile-sdk/               @harbor-pay/mobile

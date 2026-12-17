@@ -1,0 +1,19 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: api-gateway-tls
+  namespace: harbor
+spec:
+  secretName: api-gateway-tls
+  duration: 2160h
+  renewBefore: 360h
+  dnsNames:
+    - api-gateway.harbor.svc.cluster.local
+    - api.harbor-pay.example
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+  issuerRef:
+    name: harbor-internal-ca
+    kind: ClusterIssuer

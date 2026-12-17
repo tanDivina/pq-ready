@@ -1,0 +1,7 @@
+[package]
+name = "keys"
+
+[dependencies]
+rsa = "0.9"
+ml-kem = "0.2"
+serde = "1"

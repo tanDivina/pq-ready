@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PQ Ready gallery slide</title>
+<style>
+  /* Brand colours from site/style.css */
+  :root {
+    --ink: #14213d;
+    --muted: #5b6475;
+    --line: #dfe3ea;
+    --accent: #0b6e4f;
+    --bg: #fbfaf7;
+    --accent-soft: #e3efe9;
+    --risk: #b4452f;
+    --risk-soft: #f6e3dd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1500px; height: 1000px; overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+
+  /* Wordmark: a small square mark plus the name. Text and shapes only. */
+  .wordmark { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: .2px; color: var(--ink); }
+  .wordmark .mark { width: 26px; height: 26px; border-radius: 6px; background: var(--accent); position: relative; }
+  .wordmark .mark::after { content: ""; position: absolute; left: 7px; top: 7px; width: 12px; height: 12px; border-radius: 2px; border: 2.5px solid var(--bg); }
+  .on-dark .wordmark { color: var(--bg); }
+
+  /* ---------- Screenshot slide ---------- */
+  .slide { position: absolute; inset: 0; }
+  .slide .band { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: var(--ink); }
+  .slide .band::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--accent); }
+  .slide header { position: absolute; left: 72px; right: 72px; top: 56px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .slide .eyebrow { font-size: 17px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  .slide .eyebrow .num { color: var(--muted); font-weight: 600; margin-right: 12px; }
+  .slide h1 { font-size: 54px; line-height: 1.1; font-weight: 750; letter-spacing: -.8px; max-width: 1180px; }
+  .slide .sub { font-size: 24px; line-height: 1.35; color: var(--muted); margin-top: 14px; max-width: 1180px; }
+  .slide header .wordmark { margin-top: 0; }
+
+  .frame-wrap { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+  .frame {
+    position: relative; overflow: hidden; background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(20,33,61,.06), 0 2px 6px rgba(20,33,61,.10), 0 24px 60px -12px rgba(5,12,28,.45);
+    outline: 1px solid rgba(20,33,61,.14);
+  }
+  .frame .bar { height: 30px; background: #f1f2f4; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 7px; padding-left: 14px; }
+  .frame .bar i { width: 10px; height: 10px; border-radius: 50%; background: #d4d8df; display: block; }
+  .frame .view { position: relative; overflow: hidden; }
+  .frame .view img { position: absolute; display: block; image-rendering: auto; }
+  .frame .view .mask { position: absolute; }
+
+  /* ---------- Cover ---------- */
+  .cover { position: absolute; inset: 0; background: var(--ink); color: var(--bg); }
+  .cover .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--accent); }
+  .cover .top { position: absolute; left: 96px; right: 96px; top: 72px; display: flex; justify-content: space-between; align-items: center; }
+  .cover .eyebrow { font-size: 17px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #9fd3bf; }
+  .cover .left { position: absolute; left: 96px; top: 220px; height: 600px; width: 760px; display: flex; flex-direction: column; }
+  .cover .left .grow { flex: 1; }
+  .cover h1 { margin-top: 18px; font-size: 112px; line-height: 1; font-weight: 800; letter-spacing: -2.5px; }
+  .cover .value { font-size: 36px; line-height: 1.3; margin-top: 34px; color: #e6e9ef; font-weight: 500; }
+  .cover .tagline { font-size: 24px; margin-top: 34px; color: #9fd3bf; font-weight: 600; }
+  .cover .facts { display: flex; gap: 0; }
+  .cover .facts div { padding: 0 34px; border-left: 1px solid rgba(251,250,247,.22); font-size: 19px; color: #b9c0cc; line-height: 1.4; }
+  .cover .facts div:first-child { padding-left: 0; border-left: 0; }
+  .cover .facts b { display: block; color: var(--bg); font-size: 21px; font-weight: 650; }
+
+  .card {
+    position: absolute; right: 96px; top: 220px; height: 600px; width: 470px;
+    background: var(--bg); color: var(--ink); border-radius: 18px; padding: 40px 44px 38px;
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
+  }
+  .card .label { font-size: 18px; color: var(--muted); font-weight: 600; }
+  .card .ring { position: relative; width: 300px; height: 300px; margin: 40px auto 34px; }
+  .card .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .card .ring .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .card .ring .score { font-size: 104px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .card .ring .of { font-size: 24px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+  .card .pill { display: inline-block; background: var(--risk-soft); color: var(--risk); font-weight: 700; font-size: 20px; padding: 7px 16px; border-radius: 8px; border: 1px solid #e9c2b7; }
+  .card .row { text-align: center; }
+  .card .note { font-size: 17px; color: var(--muted); margin-top: 20px; line-height: 1.45; text-align: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  // render.mjs replaces the next line with the slide data.
+  const S = /*SLIDE_DATA*/null;
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const wordmark = '<div class="wordmark"><span class="mark"></span><span>PQ Ready</span></div>';
+  const root = document.getElementById("root");
+
+  if (S && S.type === "cover") {
+    const c = S.cover;
+    const r = 128, circ = 2 * Math.PI * r, frac = Math.max(0, Math.min(1, c.score / 100));
+    root.innerHTML = `
+      <div class="cover on-dark">
+        <div class="stripe"></div>
+        <div class="top">${wordmark}<div class="eyebrow">${esc(c.eyebrow)}</div></div>
+        <div class="left">
+          <h1>${esc(c.title)}</h1>
+          <p class="value">${esc(c.value)}</p>
+          <p class="tagline">${esc(c.tagline)}</p>
+          <div class="grow"></div>
+          <div class="facts">${(c.facts || []).map((f) => `<div><b>${esc(f.big)}</b>${esc(f.small)}</div>`).join("")}</div>
+        </div>
+        <div class="card">
+          <div class="label">${esc(c.scoreLabel)}</div>
+          <div class="ring">
+            <svg width="300" height="300" viewBox="0 0 300 300">
+              <circle cx="150" cy="150" r="${r}" fill="none" stroke="#e7e4dc" stroke-width="22"/>
+              <circle cx="150" cy="150" r="${r}" fill="none" stroke="#b4452f" stroke-width="22" stroke-linecap="round"
+                stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}"/>
+            </svg>
+            <div class="center"><div class="score">${esc(c.score)}</div><div class="of">out of 100</div></div>
+          </div>
+          <div class="row"><span class="pill">${esc(c.band)}</span></div>
+          <div class="note">${esc(c.scoreNote)}</div>
+        </div>
+      </div>`;
+  } else if (S) {
+    // Screenshot slide. The header is laid out first, then the frame fills the space below it.
+    root.innerHTML = `
+      <div class="slide">
+        <div class="band"></div>
+        <header>
+          <div>
+            ${S.label ? `<div class="eyebrow">${S.num ? `<span class="num">${esc(S.num)}</span>` : ""}${esc(S.label)}</div>` : ""}
+            <h1>${esc(S.headline)}</h1>
+            <p class="sub">${esc(S.subtext)}</p>
+          </div>
+          ${wordmark}
+        </header>
+        <div class="frame-wrap"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><div class="view"></div></div></div>
+      </div>`;
+
+    // Keep the headline on one line: shrink it a little if needed.
+    const h1 = root.querySelector("h1");
+    for (let size = 54; size >= 42 && h1.getBoundingClientRect().height > size * 1.5; size -= 2) h1.style.fontSize = (size - 2) + "px";
+
+    const W = 1500, H = 1000, SIDE = 72, BOTTOM = 52, GAP = 40, BAR = 30, MAX_UPSCALE = 1.1;
+    const header = root.querySelector("header");
+    const frameTop = header.offsetTop + header.offsetHeight + GAP;
+    const c = S.crop;
+    const scale = Math.min((W - 2 * SIDE) / c.w, (H - frameTop - BOTTOM - BAR) / c.h, MAX_UPSCALE);
+    const viewW = Math.round(c.w * scale), viewH = Math.round(c.h * scale);
+    const frameH = viewH + BAR;
+    // Centre the frame in the space under the header.
+    const top = frameTop + Math.max(0, Math.floor((H - BOTTOM - frameTop - frameH) / 2));
+
+    const wrap = root.querySelector(".frame-wrap");
+    wrap.style.top = top + "px";
+    root.querySelector(".band").style.height = (H - top - Math.round(frameH * 0.42)) + "px";
+    const view = root.querySelector(".view");
+    view.style.width = viewW + "px";
+    view.style.height = viewH + "px";
+    view.innerHTML =
+      `<img src="${esc(S.imageUrl)}" style="width:${S.natW * scale}px;height:${S.natH * scale}px;left:${-c.x * scale}px;top:${-c.y * scale}px">` +
+      (S.hide || []).map((m) =>
+        `<div class="mask" style="left:${(m.x - c.x) * scale}px;top:${(m.y - c.y) * scale}px;width:${m.w * scale}px;height:${m.h * scale}px;background:${esc(m.color || "#ffffff")}"></div>`).join("");
+  }
+</script>
+</body>
+</html>

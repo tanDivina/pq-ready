@@ -1,0 +1,16 @@
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: file:/etc/harbor/tls/payments.p12
+    key-store-type: PKCS12
+    key-store-password: ${PAYMENTS_KEYSTORE_PASSWORD}
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
+
+harbor:
+  vault:
+    table: card_tokens
+  webhooks:
+    signing-key-path: /etc/harbor/webhooks/signing.pem
+    key-id: whk-2025-11
