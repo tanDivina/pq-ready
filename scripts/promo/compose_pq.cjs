@@ -33,6 +33,7 @@ const CROP = {
   jira: { x: 10, y: 566, w: 2920, h: 1338 },
   dev: { x: 10, y: 830, w: 2920, h: 1074 },   // also hides the project tab row of the Dev environment
   mcp: { x: 10, y: 548, w: 2920, h: 1356 },
+  real: { x: 20, y: 830, w: 2880, h: 910 },  // full-height window, Dev tab row hidden
 };
 
 // ---- text cards (headless Chrome, transparent PNG) ----
@@ -190,6 +191,10 @@ scene('s10_mcp', 'n10_mcp', [
   { take: 'F_mcp', crop: 'mcp', a: 16, b: 52, k: 8 },
   { take: 'F_mcp', crop: 'mcp', a: 75.5, b: 80.5 },
 ], ['rovo:mcp: the same 5 tools, for any MCP client.', 'Open-source MCP Inspector calling pq-list-findings (production, HNDL only) through Atlassian sign-in.']);
+scene('s10b_real', 'n10b_real', [
+  { take: 'G_realrepo', crop: 'real', a: 33, b: 46 },
+  { take: 'G_realrepo', crop: 'real', a: 60.5, b: 71 },
+], ['Not a demo path: atlassian/atlassian-connect-express, a public repository we did not write.', 'Scanned live: 69 files, 7 findings, 84/100. Enum-style RS256 (AsymmetricAlgorithm.RS256) was a gap; we added the rule, and our test-repo results did not change.']);
 cardScene('s11_built', 'intro/built.mp4', 'n11_built');
 cardScene('s12_close', 'intro/close.mp4', 'n12_close');
 

@@ -104,7 +104,9 @@ function Overview({ d }) {
       </Inline>
 
       {d.totals.findings ? (
-        <Text>{`${plural(d.totals.hndl, 'place protects', 'places protect')} data that can be recorded today and decrypted once a large quantum computer exists. Start with Wave 1 of the migration plan.`}</Text>
+        <Text>{d.totals.hndl > 0
+          ? `${plural(d.totals.hndl, 'place protects', 'places protect')} data that can be recorded today and decrypted once a large quantum computer exists. Start with Wave 1 of the migration plan.`
+          : 'Nothing found here protects data that can be recorded today and decrypted later. The remaining items are signatures and hygiene: see Waves 2 and 3 of the migration plan.'}</Text>
       ) : null}
 
       {d.truncated.length ? (
