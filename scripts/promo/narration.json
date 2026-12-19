@@ -1,0 +1,26 @@
+{
+  "voiceId": "HB05AVDFDqILPY74FU2W",
+  "voiceName": "Dorien v2 (garden + evening), instant clone made Dec 3 2026, default for all videos. Never de-ess it.",
+  "modelId": "eleven_v4",
+  "seed": 7,
+  "voiceSettings": {
+    "stability": 0.6,
+    "similarity_boost": 0.85,
+    "style": 0,
+    "use_speaker_boost": true,
+    "speed": 1.08
+  },
+  "lines": {
+    "n01_cold": "Traffic recorded today can be decrypted once a large quantum computer exists. Harvest now, decrypt later.",
+    "n03_meet": "Meet Maya. She leads security at Harbor Pay, an invented payments company, and NIST gives her until 2030. She installs PQ Ready, a Forge app for Jira, and points it at a Bitbucket repo.",
+    "n04_scan": "We scan harbor-pay, a payments monorepo we built for this demo, with crypto in seven languages and in its infrastructure config.",
+    "n05_overview": "Forty-one findings, and a score of thirty-two out of a hundred: high exposure. Eleven places protect data that can be recorded today, so PQ Ready says: start with wave one. It also finds what is already migrated: this service uses hybrid M L Kem. The score shows its own math, and every finding links to its exact line, with the replacement: here, TLS 1.3 with a hybrid post-quantum key exchange.",
+    "n06_plan": "Then PQ Ready turns the findings into a plan. Wave one stops harvest now, decrypt later in production, like moving RSA encryption keys in K M S to symmetric AES keys. Wave two is signatures and certificates. Wave three is hygiene. One click creates twenty-six issues: an epic per wave and an issue per change, with the files, the fix and the effort. Run it again, and nothing is duplicated.",
+    "n07_pr": "Then a developer opens a pull request that adds new RSA. Without a check, it merges, and Maya's plan falls behind. The guard reads only the files the pull request changes: two new quantum-vulnerable uses in production code, and the file's readiness drops from ninety-three to sixty-eight. It would be blocked, with a post-quantum fix for each.",
+    "n08_snippet": "Developers can paste config before they commit, and nothing is stored. Security gets a standard cryptography bill of materials for the whole repo.",
+    "n09_rovo": "Maya asks the PQ Ready Rovo agent: what should we fix first? It reads the plan, names the top three items, and explains any finding in plain language.",
+    "n10_mcp": "And because PQ Ready ships an M C P server, any agent your team already uses can call the same five tools, with Atlassian handling sign-in.",
+    "n11_built": "All on Forge. On our test repo it finds all forty planted issues with no false alarms, and we say plainly that we wrote that repo ourselves.",
+    "n12_close": "Maya's team now has a plan with a date on it. PQ Ready. Quantum-safe, one Jira issue at a time."
+  }
+}

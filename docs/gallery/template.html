@@ -84,6 +84,34 @@
   .card .pill { display: inline-block; background: var(--risk-soft); color: var(--risk); font-weight: 700; font-size: 20px; padding: 7px 16px; border-radius: 8px; border: 1px solid #e9c2b7; }
   .card .row { text-align: center; }
   .card .note { font-size: 17px; color: var(--muted); margin-top: 20px; line-height: 1.45; text-align: center; }
+
+  /* ---------- Architecture diagram (drawn boxes and arrows, coordinates in px) ---------- */
+  .arch { position: absolute; inset: 0; }
+  .arch header { position: absolute; left: 72px; right: 72px; top: 50px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .arch .eyebrow { font-size: 17px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  .arch h1 { font-size: 50px; line-height: 1.1; font-weight: 750; letter-spacing: -.8px; }
+  .arch .sub { font-size: 22px; line-height: 1.35; color: var(--muted); margin-top: 12px; max-width: 1080px; }
+  .arch .box { position: absolute; background: #fff; border: 1.5px solid #c9d0db; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 22px -14px rgba(20,33,61,.35); }
+  .arch .box h3 { font-size: 21px; font-weight: 750; letter-spacing: -.2px; line-height: 1.2; }
+  .arch .box .kind { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .arch .box p, .arch .box li { font-size: 16.5px; line-height: 1.4; color: #3d4659; }
+  .arch .box ul { list-style: none; margin-top: 8px; }
+  .arch .box li { padding-left: 16px; position: relative; margin-top: 4px; }
+  .arch .box li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 1px; background: var(--accent); }
+  .arch .box.src { background: #f3f5f8; }
+  .arch .box .card2 { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 11px 13px; margin-top: 12px; }
+  .arch .box .card2 b { display: block; font-size: 17px; color: var(--ink); }
+  .arch .box .card2 span { font-size: 15.5px; color: #4a5366; line-height: 1.35; display: block; margin-top: 2px; }
+  .arch .box.store { background: var(--accent-soft); border-color: #a9cfbf; }
+  .arch .box.out { border-left: 5px solid var(--ink); }
+  .arch .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .arch .chips span { font-size: 14.5px; font-weight: 600; color: var(--ink); background: #eef1f5; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+  .arch .forge { position: absolute; border: 2.5px dashed var(--accent); border-radius: 18px; }
+  .arch .forge .tag { position: absolute; left: 22px; top: -15px; background: var(--bg); padding: 0 10px; font-size: 16px; font-weight: 750; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); }
+  .arch svg.wires { position: absolute; inset: 0; }
+  .arch .wlabel { position: absolute; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--bg); padding: 0 4px; text-align: center; line-height: 1.25; }
+  .arch .foot { position: absolute; left: 72px; right: 72px; bottom: 34px; display: flex; justify-content: space-between; font-size: 18px; color: var(--muted); }
+  .arch .foot b { color: var(--ink); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -123,6 +151,71 @@
           <div class="row"><span class="pill">${esc(c.band)}</span></div>
           <div class="note">${esc(c.scoreNote)}</div>
         </div>
+      </div>`;
+  } else if (S && S.type === "architecture") {
+    // Architecture diagram. Boxes are placed at fixed pixel positions so the SVG wires can meet them.
+    // Every claim here is checked against app/manifest.yml and app/src (see docs/gallery/README.md).
+    const a = S.arch;
+    const box = (cls, x, y, w, h, inner) => `<div class="box ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${inner}</div>`;
+    const li = (items) => `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+    const chips = (items) => `<div class="chips">${items.map((t) => `<span>${esc(t)}</span>`).join("")}</div>`;
+    const arrow = (d) => `<path d="${d}" fill="none" stroke="#14213d" stroke-width="2.5" marker-end="url(#ah)"/>`;
+    root.innerHTML = `
+      <div class="arch">
+        <header>
+          <div>
+            <div class="eyebrow">${esc(a.label)}</div>
+            <h1>${esc(a.headline)}</h1>
+            <p class="sub">${esc(a.subtext)}</p>
+          </div>
+          ${wordmark}
+        </header>
+
+        <div class="forge" style="left:378px;top:256px;width:664px;height:624px"><span class="tag">Atlassian Forge</span></div>
+
+        ${box("src", 72, 256, 268, 624, `
+          <div class="kind">Source</div><h3>Bitbucket</h3>
+          <div class="card2" style="position:absolute;left:16px;right:16px;top:105px;height:120px"><b>Repository at one commit</b><span>Archive download, with a file tree walk as fallback</span></div>
+          <div class="card2" style="position:absolute;left:16px;right:16px;top:399px;height:120px"><b>Pull request</b><span>Only the files it changes, read from the diffstat</span></div>`)}
+
+        ${box("", 408, 296, 340, 250, `
+          <div class="kind">Queue consumer</div><h3>Scanner</h3>
+          ${li(["13+ languages and config formats", "PEM keys and certificates parsed, key material redacted", "Readiness score and 3-wave plan", "Up to 15 minutes per scan"])}`)}
+
+        ${box("", 408, 590, 340, 250, `
+          <div class="kind">Resolver</div><h3>Project page backend</h3>
+          ${li(["PR guard: same scanner, changed files only", "Snippet check in memory, nothing stored", "CBOM export and Jira issue sync"])}`)}
+
+        ${box("store", 800, 296, 212, 544, `
+          <div class="kind">Forge storage</div><h3>On your Jira site</h3>
+          ${li(["Scan findings, excerpts redacted", "Migration plan", "CBOM, built from the stored scan", "Optional Bitbucket token, kept as a secret"])}`)}
+
+        ${box("out", 1092, 256, 336, 168, `
+          <div class="kind">Jira project page, UI Kit</div><h3>PQ Ready tab</h3>
+          ${chips(["Overview", "Findings", "Plan", "PR guard", "CBOM", "Snippet"])}`)}
+
+        ${box("out", 1092, 446, 336, 160, `
+          <div class="kind">Jira issues</div><h3>The plan, written into Jira</h3>
+          <p style="margin-top:6px">One epic per wave, one task per change, created as the user who clicks.</p>`)}
+
+        ${box("out", 1092, 628, 336, 252, `
+          <div class="kind">Rovo agent and rovo:mcp server</div><h3>PQ Ready agent and MCP</h3>
+          <p style="margin-top:4px">The same 5 actions in both:</p>
+          ${chips(["Scan summary", "List findings", "Explain finding", "Migration plan", "Check snippet"])}
+          <p style="margin-top:12px">All 5 are read-only actions.</p>`)}
+
+        <svg class="wires" width="1500" height="1000" viewBox="0 0 1500 1000">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#14213d"/></marker></defs>
+          ${arrow("M342,421 H404")}
+          ${arrow("M342,715 H404")}
+          ${arrow("M750,421 H796")}
+          ${arrow("M798,715 H752")}
+          ${arrow("M1014,380 C1052,380 1050,340 1088,340")}
+          ${arrow("M1014,526 H1088")}
+          ${arrow("M1014,690 C1052,690 1050,754 1088,754")}
+        </svg>
+
+        <div class="foot"><span><b>Egress:</b> ${esc(a.egress)}</span><span>${esc(a.footRight)}</span></div>
       </div>`;
   } else if (S) {
     // Screenshot slide. The header is laid out first, then the frame fills the space below it.

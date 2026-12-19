@@ -223,6 +223,14 @@ rule({
   emit: (m) => ({ alg: jwtAlg(m[1]) }),
   prim: 'signature', threat: 'shor-broken', rec: 'jwt',
 });
+// Enum-style algorithm names in JS/TS JWT libraries, e.g. atlassian-jwt `jwt.AsymmetricAlgorithm.RS256`
+// (found missing on atlassian/atlassian-connect-express, Dec 2026).
+rule({
+  id: 'jwt-asymmetric', langs: JS, hints: ['algorithm.'],
+  re: new RegExp(`\\b(?:Asymmetric)?Algorithms?\\.(${JWT_ALGS})\\b`),
+  emit: (m) => ({ alg: jwtAlg(m[1]) }),
+  prim: 'signature', threat: 'shor-broken', rec: 'jwt',
+});
 rule({
   id: 'jwt-asymmetric', langs: ['json'], hints: ['"alg"'],
   re: new RegExp(`"alg"\\s*:\\s*"(${JWT_ALGS})"`),

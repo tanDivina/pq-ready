@@ -156,6 +156,15 @@ try {
       hide,
     });
   });
+
+  // Architecture diagram (drawn in template.html, no raw capture needed)
+  const arch = config.architecture;
+  if (arch && wanted(arch.file)) {
+    for (const k of ["headline", "subtext", "egress", "footRight"]) checkCopy(`${arch.file}.${k}`, String(arch[k] ?? ""));
+    const words = arch.headline.trim().split(/\s+/).length;
+    if (words > 8) console.warn(`  copy warning: ${arch.file}.headline has ${words} words (max 8)`);
+    render(arch.file, { type: "architecture", arch });
+  }
 } finally {
   rmSync(profile, { recursive: true, force: true });
   rmSync(work, { recursive: true, force: true });

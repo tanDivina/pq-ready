@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- PQ Ready video cards, rendered frame by frame by record_intro.cjs (window.seek(t)).
+     ?scene=cold     harvest now, decrypt later: traffic recorded in 2026, locked, opened in "20??"
+     ?scene=overlay  transparent layer over Dorien's P1 clip (portrait clip spans x 656..1264);
+                     &a=<s>&b=<s> = when she says "2030" and "2035"
+     ?scene=built    architecture + accuracy card (scene 11)
+     ?scene=close    close card (scene 12)
+     No em dashes, no stock icons: every mark here is drawn in CSS. -->
+<style>
+  :root { --ink:#14213d; --muted:#5b6475; --line:#dfe3ea; --accent:#0b6e4f; --bg:#fbfaf7; --night:#0d1526; --warn:#c0392b; --amber:#d98b1f; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:transparent; color:var(--ink);
+    font-family:-apple-system, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .scene { display:none; position:absolute; inset:0; }
+  .kicker { font-weight:600; font-size:20px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); }
+  .mono { font-family:Menlo, "SF Mono", monospace; }
+  .src { position:absolute; left:80px; bottom:60px; font-size:20px; color:#8b97ad; }
+
+  /* cold open */
+  #cold { background:var(--night); }
+  #cold .dot { position:absolute; width:22px; height:22px; border-radius:5px; background:#5f7aa8; }
+  #cold .vault { position:absolute; left:1020px; top:300px; width:520px; height:400px; border:3px solid #8b97ad; border-radius:22px; background:#111c33; }
+  #cold .vault .label { position:absolute; left:0; right:0; top:-54px; text-align:center; font-size:26px; color:#c7d0e0; letter-spacing:.08em; }
+  #cold .lock { position:absolute; left:210px; top:120px; width:100px; height:150px; }
+  #cold .shackle { position:absolute; left:18px; top:0; width:64px; height:80px; border:10px solid #d6dbe6; border-bottom:none; border-radius:34px 34px 0 0; transform-origin:82px 80px; }
+  #cold .body { position:absolute; left:0; top:66px; width:100px; height:84px; border-radius:12px; background:#d6dbe6; }
+  #cold .body::after { content:""; position:absolute; left:44px; top:28px; width:12px; height:26px; border-radius:6px; background:#111c33; }
+  #cold .year { position:absolute; left:1020px; width:520px; top:740px; text-align:center; font-size:64px; font-weight:700; color:#f4f6fb; font-variant-numeric:tabular-nums; }
+  #cold .plain { position:absolute; left:50px; width:420px; top:110px; font-size:34px; line-height:1.5; color:#ffd9a0; opacity:0; }
+  #cold .left { position:absolute; left:120px; top:300px; width:330px; font-size:26px; line-height:1.4; color:#c7d0e0; }
+  #cold .left b { display:block; font-size:30px; color:#fff; margin-bottom:8px; }
+  #cold .title { position:absolute; left:0; right:0; top:110px; text-align:center; font-size:72px; font-weight:700; color:#fff; letter-spacing:-.01em; opacity:0; }
+
+  /* overlay on P1 */
+  .namecard { position:absolute; left:1334px; top:760px; width:520px; padding:28px 32px; border-radius:16px; background:rgba(251,250,247,.97); box-shadow:0 24px 60px rgba(5,10,20,.38); opacity:0; }
+  .namecard h1 { font-size:44px; line-height:1.05; margin:10px 0 10px; }
+  .namecard p { font-size:22px; line-height:1.35; color:var(--muted); }
+  .chip { position:absolute; left:70px; width:540px; padding:26px 30px; border-radius:16px; background:rgba(13,21,38,.95); color:#fff; box-shadow:0 24px 60px rgba(5,10,20,.4); opacity:0; }
+  .chip .y { font-size:76px; font-weight:700; line-height:1; }
+  .chip p { font-size:26px; margin-top:8px; color:#c7d0e0; }
+  .chip.c1 { top:250px; } .chip.c1 .y { color:var(--amber); }
+  .chip.c2 { top:500px; } .chip.c2 .y { color:#ff7b6b; }
+  .chipsrc { position:absolute; left:74px; top:750px; width:540px; font-size:19px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.6); opacity:0; }
+
+  /* built (scene 11) */
+  #built, #close { background:var(--bg); }
+  #built .row { position:absolute; left:120px; right:120px; top:200px; display:flex; gap:22px; align-items:center; }
+  .node { flex:1; padding:22px 20px; border:2px solid var(--line); border-radius:14px; background:#fff; text-align:center; opacity:0; }
+  .node b { display:block; font-size:27px; }
+  .node span { font-size:19px; color:var(--muted); }
+  .node.forge { border-color:var(--accent); }
+  .arrow { width:34px; height:3px; background:#9aa4b5; position:relative; flex:none; opacity:0; }
+  .arrow::after { content:""; position:absolute; right:-2px; top:-6px; border:7px solid transparent; border-left:10px solid #9aa4b5; }
+  #built .forgebox { position:absolute; left:452px; right:100px; top:150px; height:230px; border:2px dashed var(--accent); border-radius:20px; opacity:0; }
+  #built .forgebox .kicker { position:absolute; left:24px; top:-14px; background:var(--bg); padding:0 10px; font-size:18px; }
+  #built .nums { position:absolute; left:120px; right:120px; top:470px; display:flex; gap:28px; }
+  .num { flex:1; padding:30px 32px; border-radius:16px; background:#fff; border:1px solid var(--line); opacity:0; }
+  .num .big { font-size:84px; font-weight:700; line-height:1; color:var(--accent); }
+  .num p { font-size:24px; margin-top:12px; line-height:1.35; }
+  #built .honest { position:absolute; left:120px; right:120px; top:800px; font-size:26px; color:var(--muted); opacity:0; }
+
+  /* close */
+  #close .mark { position:absolute; left:50%; top:300px; width:150px; height:150px; margin-left:-75px; border-radius:34px; background:var(--accent); }
+  #close .mark::before { content:"PQ"; position:absolute; inset:0; display:grid; place-items:center; font-size:64px; font-weight:800; color:#fff; letter-spacing:-.02em; }
+  #close h1 { position:absolute; left:0; right:0; top:490px; text-align:center; font-size:96px; letter-spacing:-.02em; }
+  #close .tag { position:absolute; left:0; right:0; top:620px; text-align:center; font-size:44px; color:var(--ink); }
+  #close .meta { position:absolute; left:0; right:0; top:730px; text-align:center; font-size:26px; color:var(--muted); }
+  #close .url { position:absolute; left:0; right:0; top:790px; text-align:center; font-size:26px; color:var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="scene" id="cold">
+  <div class="title">Harvest now, decrypt later</div>
+  <div class="left"><b>Encrypted traffic</b>RSA and elliptic curve key exchange, safe against every computer today</div>
+  <div id="dots"></div>
+  <div class="vault"><div class="label">RECORDED 2026</div>
+    <div class="lock"><div class="shackle"></div><div class="body"></div></div>
+    <div class="plain mono">card_number:<br>0000 0000 0000 0000<br>exp: 00/00</div>
+  </div>
+  <div class="year">2026</div>
+  <div class="src">Illustration. Source: NIST IR 8547, Transition to Post-Quantum Cryptography Standards, final, October 2026</div>
+</div>
+
+<div class="scene" id="overlay">
+  <div class="namecard"><div class="kicker">Built PQ Ready</div><h1>Dorien Van den Abbeele</h1><p>Divina Endeavors LLC · Codegeist 2026</p></div>
+  <div class="chip c1"><div class="y">2030</div><p>RSA and elliptic curves deprecated</p></div>
+  <div class="chip c2"><div class="y">2035</div><p>Disallowed</p></div>
+  <div class="chipsrc">NIST IR 8547 (final, Oct 2026)</div>
+</div>
+
+<div class="scene" id="built">
+  <div class="forgebox"><div class="kicker">Atlassian Forge</div></div>
+  <div class="row">
+    <div class="node"><b>Bitbucket</b><span>repo archive, PR diff</span></div><div class="arrow"></div>
+    <div class="node forge"><b>Queue worker</b><span>scanner, 13+ languages</span></div><div class="arrow"></div>
+    <div class="node forge"><b>Storage</b><span>scan, plan, CBOM</span></div><div class="arrow"></div>
+    <div class="node forge"><b>Jira pages</b><span>UI Kit</span></div><div class="arrow"></div>
+    <div class="node forge"><b>Rovo agent + MCP</b><span>the same 5 actions</span></div>
+  </div>
+  <div class="nums">
+    <div class="num"><div class="big">40 / 40</div><p>planted issues found on the harbor-pay test repo</p></div>
+    <div class="num"><div class="big">0 / 10</div><p>traps flagged: no false positives on look-alike code</p></div>
+    <div class="num"><div class="big" id="tests">150</div><p>automated tests pass</p></div>
+  </div>
+  <div class="honest">We wrote harbor-pay and its answer key ourselves: a regression gate, not an industry benchmark.</div>
+</div>
+
+<div class="scene" id="close">
+  <div class="mark"></div>
+  <h1>PQ Ready</h1>
+  <div class="tag">Quantum-safe, one Jira issue at a time.</div>
+  <div class="meta">Codegeist 2026 · Apps for Software Teams · Rovo agent · MCP</div>
+  <div class="url">pqready.hero-apps.com · github.com/tanDivina/pq-ready</div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const scene = q.get('scene') || 'cold';
+document.getElementById(scene).style.display = 'block';
+if (q.get('tests')) document.getElementById('tests').textContent = q.get('tests');
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const ramp = (t, a, d) => ease((t - a) / d);
+function show(el, k, dy = 18) { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * dy}px)`; }
+
+// cold: dots stream into the vault 0.5..6 s, lock at 6.2, years run 6.8..9.6, open at 9.8
+const dotsEl = document.getElementById('dots');
+const DOTS = [];
+for (let i = 0; i < 110; i++) {
+  const d = document.createElement('div'); d.className = 'dot'; dotsEl.appendChild(d);
+  DOTS.push({ el: d, start: 0.2 + i * 0.05, y: 320 + ((i * 97) % 350), speed: 700 + ((i * 53) % 300) });
+}
+function cold(t) {
+  t = t * parseFloat(q.get('s') || '1');  // s > 1 plays the whole story faster
+  DOTS.forEach((p) => {
+    const x = 470 + (t - p.start) * p.speed;
+    p.el.style.left = Math.min(x, 1030) + 'px';
+    p.el.style.top = p.y + 'px';
+    p.el.style.opacity = t < p.start || x > 1010 || t > 6.0 ? 0 : 1;
+  });
+  const lock = ramp(t, 6.0, .4), open = ramp(t, 9.8, .5);
+  $('.shackle').style.transform = `translateY(${(1 - lock) * -26 + open * -26}px) rotate(${open * -35}deg)`;
+  $('.lock').style.opacity = 1 - ramp(t, 10.4, .4);
+  const yr = t < 6.8 ? 2026 : t < 9.6 ? 2026 + Math.floor((t - 6.8) / 2.8 * 10) : null;
+  $('.year').textContent = yr ? String(yr) : '20??';
+  $('.year').style.color = yr ? '#f4f6fb' : '#ffd9a0';
+  $('.vault').style.borderColor = t > 9.8 ? '#ffd9a0' : '#8b97ad';
+  $('.vault .label').textContent = t > 9.8 ? 'DECRYPTED ONCE A LARGE QUANTUM COMPUTER EXISTS' : 'RECORDED 2026';
+  $('.vault .label').style.fontSize = t > 9.8 ? '19px' : '26px';
+  show($('.plain'), ramp(t, 10.6, .6));
+  show($('.title'), ramp(t, 0.3, .7), -12);
+  $('.src').style.opacity = ramp(t, 1, .8);
+}
+function overlay(t) {
+  const a = parseFloat(q.get('a') || '9'), b = parseFloat(q.get('b') || '11.5'), end = parseFloat(q.get('end') || '22');
+  show($('.namecard'), ramp(t, 0.6, .6) * (1 - ramp(t, 6.5, .5)));
+  const out = 1 - ramp(t, end - 1.2, .6);
+  show($('.c1'), ramp(t, a - .15, .45) * out);
+  show($('.c2'), ramp(t, b - .15, .45) * out);
+  $('.chipsrc').style.opacity = ramp(t, a + .3, .5) * out;
+}
+function built(t) {
+  show($('.forgebox'), ramp(t, .2, .5), 0);
+  $$('.node').forEach((n, i) => show(n, ramp(t, .4 + i * .35, .45)));
+  $$('.arrow').forEach((n, i) => { n.style.opacity = ramp(t, .6 + i * .35, .3); });
+  $$('.num').forEach((n, i) => show(n, ramp(t, 3.6 + i * .5, .5)));
+  show($('.honest'), ramp(t, 6.4, .6));
+}
+function close_(t) {
+  show($('.mark'), ramp(t, .1, .5)); show($('#close h1'), ramp(t, .3, .5)); show($('.tag'), ramp(t, .8, .6));
+  show($('.meta'), ramp(t, 1.6, .6)); show($('.url'), ramp(t, 2.0, .6));
+}
+window.seek = (t) => ({ cold, overlay, built, close: close_ })[scene](t);
+window.seek(0);
+window.__ready = true;
+</script>
+</body>
+</html>
