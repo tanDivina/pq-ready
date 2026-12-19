@@ -5,7 +5,7 @@
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DST="$HOME/Projects/pq-ready-public"
-EXCLUDE=(docs/DORIEN_STEPS.md docs/dorien-clipboard.sh docs/DEVPOST.md docs/VIDEO_SCRIPT.md)
+EXCLUDE=(docs/DORIEN_STEPS.md docs/dorien-clipboard.sh docs/DEVPOST.md docs/VIDEO_SCRIPT.md docs/marketplace/ANTIGRAVITY_TASKS.md)
 MSG="${1:-Update from $(git -C "$SRC" rev-parse --short HEAD)}"
 
 [ -d "$DST/.git" ] || { echo "No mirror at $DST"; exit 1; }

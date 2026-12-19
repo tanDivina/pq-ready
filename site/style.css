@@ -47,3 +47,17 @@ img { max-width:100%; height:auto; display:block; }
 .gallery figcaption { font-size:14px; color:var(--muted); margin-top:8px; }
 main.after { padding-top:8px; }
 @media (max-width:560px) { nav a { margin-left:12px; } nav a:first-child { margin-left:0; } header { flex-wrap:wrap; gap:8px; } }
+/* Legal, support and docs pages */
+footer nav { margin:0 0 8px; }
+footer nav a { margin:0 16px 0 0; font-size:14px; }
+code { font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#f0f2f5; border-radius:4px; padding:1px 5px; }
+pre { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+table { width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:15px; }
+th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+th { font-weight:600; color:var(--ink); background:#f5f6f8; }
+.toc { border:1px solid var(--line); background:#fff; border-radius:8px; padding:14px 20px; margin:24px 0; }
+.toc ol { margin:6px 0 0; padding-left:20px; columns:2; column-gap:32px; }
+.toc li { font-size:15px; }
+.faq h3 { margin-top:22px; }
+@media (max-width:560px) { .toc ol { columns:1; } }

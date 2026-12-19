@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PQ Ready Marketplace asset</title>
+<style>
+  /* Brand colours from site/style.css, layout language from docs/gallery/template.html */
+  :root {
+    --ink: #14213d;
+    --muted: #5b6475;
+    --line: #dfe3ea;
+    --accent: #0b6e4f;
+    --bg: #fbfaf7;
+    --accent-soft: #e3efe9;
+    --risk: #b4452f;
+    --risk-soft: #f6e3dd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow: hidden; background: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+
+  /* PQ mark: green chiclet, an inner square outline (as in the gallery wordmark), "PQ" inside. */
+  .pqmark { position: relative; background: var(--accent); }
+  .pqmark .inner { position: absolute; border-style: solid; border-color: var(--bg); display: flex; align-items: center; justify-content: center; }
+  .pqmark .inner span { color: var(--bg); font-weight: 800; line-height: 1; }
+
+  /* ---------- Highlight screenshot, 1840 x 900 ---------- */
+  .hl { position: absolute; inset: 0; background: var(--bg); }
+  .hl .band { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); }
+  .hl .band::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--accent); }
+  .hl .text { position: absolute; left: 84px; top: 84px; width: 520px; }
+  .hl .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 24px; letter-spacing: .2px; margin-bottom: 72px; }
+  .hl .eyebrow { font-size: 19px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--accent); margin-bottom: 18px; }
+  .hl h1 { text-wrap: balance; font-size: 54px; line-height: 1.08; font-weight: 750; letter-spacing: -1px; }
+  .hl .sub { text-wrap: pretty; font-size: 26px; line-height: 1.4; color: var(--muted); margin-top: 24px; }
+  .frame-wrap { position: absolute; }
+  .frame {
+    position: relative; overflow: hidden; background: #fff; border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(20,33,61,.06), 0 2px 6px rgba(20,33,61,.10), 0 24px 60px -12px rgba(5,12,28,.45);
+    outline: 1px solid rgba(20,33,61,.14);
+  }
+  .frame .bar { height: 30px; background: #f1f2f4; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 7px; padding-left: 14px; }
+  .frame .bar b { margin-left: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .frame .bar i { width: 10px; height: 10px; border-radius: 50%; background: #d4d8df; display: block; }
+  .view { position: relative; overflow: hidden; }
+  .view img { position: absolute; display: block; }
+  .view .mask { position: absolute; }
+
+  /* ---------- Banner, 1120 x 548 ---------- */
+  .banner { position: absolute; inset: 0; background: var(--ink); color: var(--bg); }
+  .banner .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--accent); }
+  .banner .left { position: absolute; left: 76px; top: 64px; width: 610px; height: 420px; display: flex; flex-direction: column; }
+  .banner .brandrow { display: flex; align-items: center; gap: 22px; }
+  .banner h1 { font-size: 74px; font-weight: 800; letter-spacing: -1.8px; line-height: 1; }
+  .banner .value { text-wrap: balance; max-width: 610px; font-size: 28px; line-height: 1.3; margin-top: 34px; color: #e6e9ef; font-weight: 500; }
+  .banner .grow { flex: 1; }
+  .banner .tagline { font-size: 24px; color: #9fd3bf; font-weight: 650; margin-bottom: 14px; }
+  .banner .by { font-size: 18px; color: #b9c0cc; font-weight: 600; letter-spacing: .3px; }
+  .banner .card {
+    position: absolute; right: 64px; top: 64px; width: 330px; height: 420px;
+    background: var(--bg); color: var(--ink); border-radius: 16px; padding: 28px 30px;
+    box-shadow: 0 30px 70px -20px rgba(0,0,0,.55);
+  }
+  .banner .card .label { font-size: 17px; color: var(--muted); font-weight: 600; text-align: center; }
+  .banner .ring { position: relative; width: 210px; height: 210px; margin: 24px auto 22px; }
+  .banner .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .banner .ring .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .banner .ring .score { font-size: 72px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+  .banner .ring .of { font-size: 18px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  .banner .pill { display: inline-block; background: var(--risk-soft); color: var(--risk); font-weight: 700; font-size: 17px; padding: 6px 14px; border-radius: 8px; border: 1px solid #e9c2b7; }
+  .banner .row { text-align: center; }
+  .banner .note { font-size: 14.5px; color: var(--muted); margin-top: 14px; text-align: center; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  // render.mjs replaces the next line with the asset data.
+  const S = /*SLIDE_DATA*/null;
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // size: outer square in px. Proportions are fixed so the mark looks the same at every size.
+  const mark = (size, withText = true) => {
+    const r = Math.round(size * 0.22), inset = Math.round(size * 0.19), bw = Math.max(2, Math.round(size * 0.055));
+    const ir = Math.max(2, Math.round(size * 0.07));
+    const fs = Math.round(size * 0.30);
+    return `<div class="pqmark" style="width:${size}px;height:${size}px;border-radius:${r}px">
+      <div class="inner" style="left:${inset}px;top:${inset}px;right:${inset}px;bottom:${inset}px;border-width:${bw}px;border-radius:${ir}px">
+        ${withText ? `<span style="font-size:${fs}px;letter-spacing:${(-size * 0.004).toFixed(2)}px">PQ</span>` : ""}
+      </div></div>`;
+  };
+  const root = document.getElementById("root");
+  document.documentElement.style.width = document.body.style.width = S.w + "px";
+  document.documentElement.style.height = document.body.style.height = S.h + "px";
+
+  if (S.type === "logo") {
+    root.innerHTML = mark(S.w);
+  } else if (S.type === "banner") {
+    const b = S.banner, r = 90, circ = 2 * Math.PI * r, frac = Math.max(0, Math.min(1, b.score / 100));
+    root.innerHTML = `
+      <div class="banner">
+        <div class="stripe"></div>
+        <div class="left">
+          <div class="brandrow">${mark(84)}<h1>${esc(b.title)}</h1></div>
+          <p class="value">${esc(b.value)}</p>
+          <div class="grow"></div>
+          <p class="tagline">${esc(b.tagline)}</p>
+          <div class="by">${esc(b.by)}</div>
+        </div>
+        <div class="card">
+          <div class="label">${esc(b.scoreLabel)}</div>
+          <div class="ring">
+            <svg width="210" height="210" viewBox="0 0 210 210">
+              <circle cx="105" cy="105" r="${r}" fill="none" stroke="#e7e4dc" stroke-width="16"/>
+              <circle cx="105" cy="105" r="${r}" fill="none" stroke="#b4452f" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}"/>
+            </svg>
+            <div class="center"><div class="score">${esc(b.score)}</div><div class="of">out of 100</div></div>
+          </div>
+          <div class="row"><span class="pill">${esc(b.band)}</span></div>
+          <div class="note">${esc(b.scoreNote)}</div>
+        </div>
+      </div>`;
+  } else if (S.type === "highlight") {
+    // One or more framed captures side by side in the area right of the text column.
+    // A frame with no scale gets the largest scale that fits (max 1.25x); otherwise its scale is used.
+    const W = S.w, H = S.h, GAP = 36, BAR = 30, MAX_UP = 1.25;
+    const AREA = { left: 660, right: W - 72, top: 64, bottom: H - 64 };
+    const frames = S.frames.map((f) => {
+      const c = f.crop;
+      const scale = f.scale || Math.min((AREA.right - AREA.left) / c.w, (AREA.bottom - AREA.top - BAR) / c.h, MAX_UP);
+      return { ...f, scale, vw: Math.round(c.w * scale), vh: Math.round(c.h * scale) };
+    });
+    const total = frames.reduce((n, f) => n + f.vw, 0) + GAP * (frames.length - 1);
+    let x = AREA.left + Math.floor((AREA.right - AREA.left - total) / 2);
+    const frameHtml = frames.map((f) => {
+      const c = f.crop, sc = f.scale;
+      const top = AREA.top + Math.floor((AREA.bottom - AREA.top - f.vh - BAR) / 2);
+      const html = `<div class="frame-wrap" style="left:${x}px;top:${top}px">
+          <div class="frame"><div class="bar"><i></i><i></i><i></i>${f.title ? `<b>${esc(f.title)}</b>` : ""}</div>
+            <div class="view" style="width:${f.vw}px;height:${f.vh}px">
+              <img src="${esc(f.imageUrl)}" style="width:${f.natW * sc}px;height:${f.natH * sc}px;left:${-c.x * sc}px;top:${-c.y * sc}px">
+              ${(f.hide || []).map((m) => `<div class="mask" style="left:${(m.x - c.x) * sc}px;top:${(m.y - c.y) * sc}px;width:${m.w * sc}px;height:${m.h * sc}px;background:${esc(m.color || "#fff")}"></div>`).join("")}
+            </div>
+          </div>
+        </div>`;
+      x += f.vw + GAP;
+      return html;
+    }).join("");
+    root.innerHTML = `
+      <div class="hl">
+        <div class="band" style="left:612px;height:${Math.round(H * 0.46)}px"></div>
+        <div class="text">
+          <div class="wordmark">${mark(34, false)}<span>PQ Ready</span></div>
+          <div class="eyebrow">${esc(S.label)}</div>
+          <h1>${esc(S.headline)}</h1>
+          <p class="sub">${esc(S.subtext)}</p>
+        </div>
+        ${frameHtml}
+      </div>`;
+    // Keep the text column inside the image: shrink the headline if it is too tall.
+    const h1 = root.querySelector("h1"), text = root.querySelector(".text");
+    for (let size = 54; size >= 44 && text.offsetTop + text.offsetHeight > H - 84; size -= 2) h1.style.fontSize = (size - 2) + "px";
+  } else if (S.type === "thumb") {
+    // Cropped highlight image (580 x 330): the capture region only, scaled to fill.
+    const c = S.crop, scale = Math.max(S.w / c.w, S.h / c.h);
+    root.innerHTML = `<div class="view" style="width:${S.w}px;height:${S.h}px;background:#fff">
+      <img src="${esc(S.imageUrl)}" style="width:${S.natW * scale}px;height:${S.natH * scale}px;left:${-c.x * scale}px;top:${-c.y * scale}px">
+      ${(S.hide || []).map((m) => `<div class="mask" style="left:${(m.x - c.x) * scale}px;top:${(m.y - c.y) * scale}px;width:${m.w * scale}px;height:${m.h * scale}px;background:${esc(m.color || "#fff")}"></div>`).join("")}
+    </div>`;
+  }
+</script>
+</body>
+</html>

@@ -18,3 +18,4 @@ coverage/
 !demo-repo/tests/fixtures/keys/*.pem
 !app/test/fixtures/**/*.pem
 .vercel/
+.claude/

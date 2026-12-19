@@ -61,13 +61,13 @@ function pill(k) {
 let pc = 0;
 function piece(p) {
   const file = path.join(RAW, p.take + '.mp4');
-  const c = CROP[p.crop || 'jira'];
+  const c = p.r ? { x: p.r[0], y: p.r[1], w: p.r[2], h: p.r[3] } : CROP[p.crop || 'jira'];
   const k = p.k || 1;
   const out = path.join(PCS, `${String(++pc).padStart(3, '0')}_${p.take}.mp4`);
   const len = (p.b - p.a) / k;
   const inputs = ['-ss', String(p.a), '-to', String(p.b), '-i', file];
-  let fc = `[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${BOX.w}:-2:flags=lanczos,setsar=1,setpts=(PTS-STARTPTS)/${k},fps=30[app];` +
-    `color=c=${BG}:s=1920x1080:r=30:d=${len.toFixed(3)}[bg];[bg][app]overlay=x=${BOX.x}:y=${BOX.y}:shortest=1[v0]`;
+  let fc = `[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${BOX.w}:${BOX.h}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,setpts=(PTS-STARTPTS)/${k},fps=30[app];` +
+    `color=c=${BG}:s=1920x1080:r=30:d=${len.toFixed(3)}[bg];[bg][app]overlay=x=${BOX.x}+(${BOX.w}-w)/2:y=${BOX.y}+(${BOX.h}-h)/2:shortest=1[v0]`;
   let last = 'v0';
   if (k > 1.05) {
     inputs.push('-i', pill(k));
@@ -150,50 +150,50 @@ cardScene('cold', 'intro/cold.mp4', 'n01_cold');
 personal('p1_open', 'Your clip: the problem, about 22 s',
   "I'm Dorien. Quantum computers will break RSA and elliptic curves, the crypto in almost every codebase. NIST will deprecate it after 2030 and disallow it after 2035. And most teams can't even tell you where their RSA lives.", 22, 'intro/overlay.mov');
 
-scene('s03_meet', 'n03_meet', [{ take: 'A2_scan_dev', crop: 'dev', a: 0.5, b: 15.5 }],
+scene('s03_meet', 'n03_meet', [{ take: 'A2_scan_dev', crop: 'dev', a: 0.5, b: 15.5, r: [60, 830, 2100, 981] }],
   ['Maya, security lead at Harbor Pay (an illustrative persona and an invented company).', 'PQ Ready is a Forge app in Jira. Public repositories need no setup; private ones use one read-only token saved by a Jira admin.']);
-scene('s04_scan', 'n04_scan', [{ take: 'A2_scan_dev', crop: 'dev', a: 15.5, b: 28 }],
+scene('s04_scan', 'n04_scan', [{ take: 'A2_scan_dev', crop: 'dev', a: 15.5, b: 28, r: [60, 860, 2400, 1040] }],
   ['Real time: the whole scan takes about 9 seconds.', 'Forge queue consumer reads the commit as one archive. harbor-pay is an invented payments monorepo we wrote for this demo.']);
 scene('s05_overview', 'n05_overview', [
-  { take: 'A_scan', a: 0, b: 22, k: 2 },
-  { take: 'A_scan', a: 30, b: 42, k: 2 },
-  { take: 'A_scan', a: 66, b: 78, k: 2 },
-  { take: 'A_scan', a: 164, b: 180, k: 2 },
-  { take: 'A_scan', a: 197, b: 209, k: 2 },
+  { take: 'A_scan', a: 0, b: 22, k: 2, r: [60, 960, 2000, 935] },
+  { take: 'A_scan', a: 30, b: 42, k: 2, r: [80, 620, 2180, 1018] },
+  { take: 'A_scan', a: 66, b: 78, k: 2, r: [100, 760, 2500, 1140] },
+  { take: 'A_scan', a: 164, b: 180, k: 2, r: [250, 570, 2360, 1103] },
+  { take: 'A_scan', a: 197, b: 209, k: 2, r: [700, 1000, 1900, 888] },
 ], ['The score shows its own math. Every finding links to its exact line.', 'Details for infra/nginx/harborpay.conf:11, then Open in Bitbucket lands on line 11.']);
 scene('s06_plan', 'n06_plan', [
-  { take: 'D_plan', a: 4, b: 20, k: 2 },
-  { take: 'D_plan', a: 46, b: 51 },
-  { take: 'D_plan', a: 60, b: 80, k: 4 },
-  { take: 'D_plan', a: 80, b: 86 },
-  { take: 'D_plan', a: 90, b: 98, k: 2 },
-  { take: 'D_plan', a: 338, b: 346, k: 2 },
-  { take: 'D_plan', a: 366, b: 374, k: 2 },
-  { take: 'D_plan', a: 118, b: 122 },
-  { take: 'D_plan', a: 128, b: 134 },
+  { take: 'D_plan', a: 4, b: 20, k: 2, r: [60, 880, 2200, 1028] },
+  { take: 'D_plan', a: 46, b: 51, r: [540, 900, 1960, 916] },
+  { take: 'D_plan', a: 60, b: 80, k: 4, r: [540, 900, 1960, 916] },
+  { take: 'D_plan', a: 80, b: 86, r: [60, 1140, 1640, 766] },
+  { take: 'D_plan', a: 90, b: 98, k: 2, r: [60, 1140, 1640, 766] },
+  { take: 'D_plan', a: 338, b: 346, k: 2, r: [40, 840, 2200, 1028] },
+  { take: 'D_plan', a: 366, b: 374, k: 2, r: [100, 740, 2300, 1075] },
+  { take: 'D_plan', a: 118, b: 122, r: [500, 700, 2420, 1131] },
+  { take: 'D_plan', a: 128, b: 134, r: [60, 1140, 1640, 766] },
 ], ['1 epic per wave, 1 issue per change. Re-runs never duplicate.', 'Created as the clicking user in project PAY: 26 issues, then a second run reports 26 unchanged.']);
 scene('s07_pr', 'n07_pr', [
-  { take: 'B_pr_bitbucket', a: 1, b: 21, k: 2 },
-  { take: 'C_prguard', a: 4, b: 18, k: 1.5 },
-  { take: 'C_prguard', a: 30, b: 44, k: 1.5 },
+  { take: 'B_pr_bitbucket', a: 1, b: 21, k: 2, r: [860, 960, 2000, 935] },
+  { take: 'C_prguard', a: 4, b: 18, k: 1.5, r: [60, 620, 2400, 1121] },
+  { take: 'C_prguard', a: 30, b: 44, k: 1.5, r: [60, 1040, 2660, 780] },
 ], ['Without a check, new RSA merges. The guard reads only what the pull request changes.', 'Pull request #1 adds RSA-4096 and RSA-OAEP in keys.ts. The guard is on demand in Jira; a Bitbucket merge check is planned.']);
 scene('s08_snippet', 'n08_snippet', [
-  { take: 'C_prguard', a: 56, b: 80, k: 3 },
-  { take: 'C_prguard', a: 104, b: 110 },
+  { take: 'C_prguard', a: 56, b: 80, k: 3, r: [60, 600, 2400, 1121] },
+  { take: 'C_prguard', a: 104, b: 110, r: [60, 900, 2000, 935] },
 ], ['Paste before you commit. Export the crypto inventory.', 'Snippet checks run in memory and store nothing. CBOM: CycloneDX 1.6, 28 components.']);
 scene('s09_rovo', 'n09_rovo', [
-  { take: 'E_rovo', a: 2, b: 20, k: 3 },
-  { take: 'E_rovo', a: 52, b: 64, k: 3 },
-  { take: 'E_rovo', a: 106, b: 118, k: 3 },
-  { take: 'E_rovo', a: 156, b: 164, k: 2 },
+  { take: 'E_rovo', a: 2, b: 20, k: 3, r: [1880, 620, 1040, 1000] },
+  { take: 'E_rovo', a: 52, b: 64, k: 3, r: [1880, 620, 1040, 1000] },
+  { take: 'E_rovo', a: 106, b: 118, k: 3, r: [1880, 620, 1040, 1000] },
+  { take: 'E_rovo', a: 156, b: 164, k: 2, r: [1880, 620, 1040, 1000] },
 ], ['The PQ Ready Rovo agent answers from the same scan.', 'What should we fix first this sprint? Then: explain the ledger TLS one.']);
 scene('s10_mcp', 'n10_mcp', [
   { take: 'F_mcp', crop: 'mcp', a: 16, b: 52, k: 8 },
   { take: 'F_mcp', crop: 'mcp', a: 75.5, b: 80.5 },
 ], ['rovo:mcp: the same 5 tools, for any MCP client.', 'Open-source MCP Inspector calling pq-list-findings (production, HNDL only) through Atlassian sign-in.']);
 scene('s10b_real', 'n10b_real', [
-  { take: 'G_realrepo', crop: 'real', a: 33, b: 46 },
-  { take: 'G_realrepo', crop: 'real', a: 60.5, b: 71 },
+  { take: 'G_realrepo', crop: 'real', a: 33, b: 46, r: [60, 870, 2200, 900] },
+  { take: 'G_realrepo', crop: 'real', a: 60.5, b: 71, r: [60, 1150, 2400, 595] },
 ], ['Not a demo path: atlassian/atlassian-connect-express, a public repository we did not write.', 'Scanned live: 69 files, 7 findings, 84/100. Enum-style RS256 (AsymmetricAlgorithm.RS256) was a gap; we added the rule, and our test-repo results did not change.']);
 cardScene('s11_built', 'intro/built.mp4', 'n11_built');
 cardScene('s12_close', 'intro/close.mp4', 'n12_close');

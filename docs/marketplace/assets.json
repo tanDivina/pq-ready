@@ -1,0 +1,109 @@
+{
+  "_help": "Marketplace images. Crops and hide masks use pixels of docs/gallery/raw captures (x, y from the top left). thumb is the 580x330 cropped highlight image. Rendered by render.mjs into img/.",
+  "logos": [
+    144,
+    512
+  ],
+  "banner": {
+    "file": "banner-1120x548",
+    "title": "PQ Ready",
+    "value": "Find the crypto in your Bitbucket repos that quantum computers will break, and plan the fix in Jira.",
+    "by": "by Divina Endeavors LLC",
+    "scoreLabel": "Post-quantum readiness",
+    "score": 32,
+    "band": "High exposure",
+    "scoreNote": "Scan of the harbor-pay demo repo",
+    "tagline": "Quantum-safe, one Jira issue at a time."
+  },
+  "highlights": [
+    {
+      "file": "highlight-1-overview",
+      "label": "Overview",
+      "headline": "See your quantum exposure in one score",
+      "subtext": "A 0 to 100 readiness score, the harvest-now-decrypt-later count and the most severe findings, from a real scan.",
+      "thumb": {
+        "x": 30,
+        "y": 288,
+        "w": 470,
+        "h": 267
+      },
+      "frames": [
+        {
+          "raw": "01-overview.jpg",
+          "crop": {
+            "x": 24,
+            "y": 250,
+            "w": 1104,
+            "h": 540
+          },
+          "hide": []
+        }
+      ],
+      "thumbRaw": "01-overview.jpg"
+    },
+    {
+      "file": "highlight-2-jira-issues",
+      "label": "Jira issues",
+      "headline": "Turn the plan into Jira issues",
+      "subtext": "One epic per wave and one task per change, created as you. Running it again updates, never duplicates.",
+      "thumb": {
+        "x": 334,
+        "y": 60,
+        "w": 700,
+        "h": 398
+      },
+      "frames": [
+        {
+          "raw": "03-create-preview.jpg",
+          "crop": {
+            "x": 322,
+            "y": 48,
+            "w": 826,
+            "h": 640
+          },
+          "hide": []
+        }
+      ],
+      "thumbRaw": "03-create-preview.jpg"
+    },
+    {
+      "file": "highlight-3-rovo",
+      "label": "Rovo agent and MCP",
+      "headline": "Ask Rovo what to fix first",
+      "subtext": "The PQ Ready agent answers from your stored scan. The same five read-only tools work from any MCP client.",
+      "thumb": {
+        "x": 1000,
+        "y": 84,
+        "w": 446,
+        "h": 254
+      },
+      "frames": [
+        {
+          "raw": "07-rovo.jpg",
+          "crop": {
+            "x": 1000,
+            "y": 84,
+            "w": 446,
+            "h": 640
+          },
+          "hide": [],
+          "scale": 1.08,
+          "title": "Rovo chat in Jira"
+        },
+        {
+          "raw": "08-mcp.jpg",
+          "crop": {
+            "x": 32,
+            "y": 92,
+            "w": 360,
+            "h": 444
+          },
+          "hide": [],
+          "scale": 1.08,
+          "title": "MCP Inspector"
+        }
+      ],
+      "thumbRaw": "07-rovo.jpg"
+    }
+  ]
+}

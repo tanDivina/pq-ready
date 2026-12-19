@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Support - PQ Ready</title>
-<meta name="description" content="Ask a question about the PQ Ready Jira app.">
+<meta name="description" content="Get help with PQ Ready for Jira: contact options, response times and answers to common questions about private repositories, scanning and data deletion.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
   <a class="brand" href="/">PQ Ready</a>
   <nav>
+    <a href="/docs/">Docs</a>
     <a href="/privacy/">Privacy</a>
     <a href="/terms/">Terms</a>
     <a href="/support/" aria-current="page">Support</a>
@@ -18,7 +19,17 @@
 </header>
 <main>
 <h1>Support</h1>
-<p class="lead">Questions, bugs or privacy requests about PQ Ready.</p>
+<p class="lead">Questions, bug reports and privacy requests about PQ Ready for Jira.</p>
+
+<h2>How to get help</h2>
+<ul>
+  <li><strong>Email:</strong> support@hero-apps.com</li>
+  <li><strong>Bugs and feature requests:</strong> <a href="https://github.com/tanDivina/pq-ready/issues">GitHub issues</a>. Issues there are public, so do not post repository names, code or tokens you want to keep private.</li>
+  <li><strong>The form below</strong> sends your message straight to our support inbox.</li>
+</ul>
+<p>We aim to reply within 2 business days. PQ Ready is a free app, so support is offered on a best-effort basis, without a service level agreement. The <a href="/docs/">documentation</a> covers most setup questions.</p>
+<p>When you report a problem, include the repository name if you can share it (for example <code>acme/payments-api</code>), the step that failed and the exact message PQ Ready showed. Never send a Bitbucket token, password or private key.</p>
+
 <form id="support" novalidate>
   <label for="name">Name</label>
   <input id="name" name="name" autocomplete="name">
@@ -33,8 +44,34 @@
 <div class="box thanks" id="thanks">
   <p><strong>Thank you.</strong> Your message is in. We reply to the email address you gave.</p>
 </div>
+
+<div class="faq">
+<h2>Frequently asked questions</h2>
+
+<h3>Can PQ Ready scan private repositories?</h3>
+<p>Yes. Public Bitbucket Cloud repositories work without setup. For private ones, a Jira admin saves a read-only token in PQ Ready settings (Jira settings, Apps, PQ Ready settings): either a repository, project or workspace access token with the Repositories: Read scope, or an Atlassian API token with <code>read:repository:bitbucket</code> plus the email address of the account that created it. The token is kept in Forge secret storage, is only sent to Bitbucket and is never shown again. Anyone who can open PQ Ready on your site can scan every repository that token can read, so give it the narrowest access that covers the repositories you want to scan. A token also raises Bitbucket's limit of 60 anonymous requests per hour.</p>
+
+<h3>What does a scan read?</h3>
+<p>The files of one repository at one commit (the main branch, or the branch or commit you enter), downloaded from Bitbucket into a Forge function and scanned in memory. It looks for code-shaped uses of cryptography, such as calls, constructors, config directives, key files and dependency entries, not for bare words like "RSA" in prose. Binary files, lockfiles, minified bundles, TypeScript declaration files and files over 512 KB are skipped, and every skipped file is listed in the scan with its reason. Only findings are stored. See the <a href="/privacy/">privacy policy</a>.</p>
+
+<h3>Which languages and file types are supported?</h3>
+<p>JavaScript and TypeScript, Python, Java, Kotlin, Scala and Groovy, Go, C#, Ruby, PHP, Rust, C, C++ and Objective-C, Swift, shell scripts (sh, bash, zsh, PowerShell, Dockerfiles, Makefiles), Terraform and HCL, YAML, JSON, TOML, XML, config files (nginx, Apache, sshd and ssh config, OpenSSL config, .conf, .cnf, .cfg, .ini, .properties, .env), dependency manifests (package.json, requirements files, pyproject.toml, Pipfile, Cargo.toml, go.mod, pom.xml, build.gradle, Gemfile, composer.json), and key material (PEM, CRT, CER, KEY, PUB and CSR files, SSH keys, authorized_keys and known_hosts). Key stores (p12, pfx, jks, keystore, bks, p8) and DER certificates are flagged by file type. Markdown and plain text files are only checked for embedded keys and certificates.</p>
+
+<h3>How do I delete the data PQ Ready stores?</h3>
+<p>A Jira admin opens PQ Ready settings and uses Delete stored results under Stored results. That deletes every scan, migration plan, Jira issue mapping and scan status on the site. Remove token deletes the saved Bitbucket token. Uninstalling the app removes all of its Forge storage under Atlassian's rules. Jira issues PQ Ready created stay in your project, because they are ordinary Jira issues; delete them in Jira if you want them gone.</p>
+
+<h3>A finding looks wrong. What should I do?</h3>
+<p>Open the finding's details to see the rule, the code context (production, test, vendor or docs) and the reasoning. Findings in tests, vendored code and docs already get a lower severity than production code. PQ Ready reads code without running it, so it cannot always know how a value is used at run time. If a finding is a false positive, or the scanner missed something, open a <a href="https://github.com/tanDivina/pq-ready/issues">GitHub issue</a> with a small code sample that shows it (with any secrets removed). Results are guidance, not a security audit; see the <a href="/terms/">terms</a>.</p>
+
+<h3>The scan failed or stopped. Why?</h3>
+<p>Common reasons: the repository name is wrong or private without a token, Bitbucket's rate limit was reached, the archive is over 25 MB and the file-by-file fallback ran out of request budget, or the scan did not finish within the 15 minute limit. PQ Ready shows the reason on the project page. A Jira admin can lower the file limit per scan in settings for very large repositories.</p>
+
+<h3>Does PQ Ready work with GitHub or GitLab?</h3>
+<p>No. It reads Bitbucket Cloud repositories only. Snippet check works with any code you paste.</p>
+</div>
 </main>
 <footer>
+  <nav><a href="/docs/">Docs</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a></nav>
   PQ Ready is made by Divina Endeavors LLC. It is not made or endorsed by Atlassian.
 </footer>
 <script src="https://hero-inbox-2026.web.app/inbox.js"></script>

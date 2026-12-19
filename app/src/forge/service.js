@@ -64,6 +64,20 @@ function projectKeyOf(payload, context) {
   return String(k).toUpperCase();
 }
 
+/**
+ * The stored plan, optionally narrowed to one wave (1, 2 or 3) for the Rovo write action. The sync
+ * only touches the waves it is given and keeps the stored mapping of the others.
+ */
+export function planForWave(plan, wave) {
+  if (!plan) throw new UserError('No migration plan yet. Run a scan first.', 'no-scan');
+  if (wave === undefined || wave === null || wave === '' || wave === 0) return plan;
+  const n = Number(wave);
+  if (![1, 2, 3].includes(n)) throw new UserError('wave must be 1, 2 or 3 (omit it for all waves).', 'bad-wave');
+  const waves = plan.waves.filter((w) => w.wave === n);
+  if (!waves.some((w) => w.items.length)) throw new UserError(`Wave ${n} of the migration plan has no items, so there is nothing to create.`, 'empty-wave');
+  return { ...plan, waves };
+}
+
 export function createService(deps) {
   const now = deps.now || (() => new Date());
   const { storage } = deps;
@@ -157,8 +171,7 @@ export function createService(deps) {
     async previewJiraIssues(payload = {}, context) {
       const { repoId } = parseRepo(payload.repo || payload.repoId);
       const projectKey = projectKeyOf(payload, context);
-      const plan = await storage.getPlan(repoId);
-      if (!plan) throw new UserError('No migration plan yet. Run a scan first.', 'no-scan');
+      const plan = planForWave(await storage.getPlan(repoId), payload.wave);
       try {
         return { repoId, projectKey, ...(await previewSync({ jira: deps.jira, storage, repoId, projectKey, plan })) };
       } catch (e) {
@@ -169,8 +182,7 @@ export function createService(deps) {
     async createJiraIssues(payload = {}, context) {
       const { repoId } = parseRepo(payload.repo || payload.repoId);
       const projectKey = projectKeyOf(payload, context);
-      const plan = await storage.getPlan(repoId);
-      if (!plan) throw new UserError('No migration plan yet. Run a scan first.', 'no-scan');
+      const plan = planForWave(await storage.getPlan(repoId), payload.wave);
       try {
         const r = await syncPlanToJira({ jira: deps.jira, storage, repoId, projectKey, plan, commit: plan.meta && plan.meta.commit, now });
         const { issueTypes, ...rest } = r;

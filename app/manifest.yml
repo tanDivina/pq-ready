@@ -1,11 +1,18 @@
 # PQ Ready (Jira app, the Codegeist 2026 entry). Architecture: docs/ARCHITECTURE.md.
-# The Rovo agent, actions and MCP server below are copied unchanged from docs/rovo-manifest-fragment.yml
-# (app.rovo is commented out, see the note under app).
+# The Rovo agent, actions, MCP server and app.rovo block are copied from docs/rovo-manifest-fragment.yml.
+# app.rovo is required for rovo:mcp apps from 5 Jan 2027 (forge lint accepts it since Dec 18 2026).
 # Before the first deploy: run `forge register` to replace app.id (Dorien runs this).
 app:
   id: ari:cloud:ecosystem::app/f6c777ac-784a-4c6e-aab2-3e662d5aeb27
   runtime:
     name: nodejs22.x
+  rovo:
+    tag: pqready
+    description: Find quantum-vulnerable crypto in Bitbucket repos and plan the migration in Jira
+    keywords:
+      - post-quantum
+      - crypto-inventory
+      - migration
 modules:
   jira:projectPage:
     - key: pq-project-page
@@ -71,6 +78,14 @@ modules:
           wave 3 covers hashes, tests and hygiene.
         - Check snippet: when the user pastes code or config. It scans in memory and stores nothing. Pass
           language or filename when you know it.
+        - Create plan issues: the only tool that changes anything. It creates or updates Jira epics and
+          issues from the migration plan, as the user. Use it only when the user asks to put the plan (or
+          one wave) into Jira. You need a Jira project key: use the project the user is in, otherwise ask.
+          First call it without confirm: that is a dry run that writes nothing. Tell the user the counts
+          and the target project, and ask "Shall I create these issues in PROJECT?". Only after an
+          explicit yes, call it again with the same inputs and confirm=true. Never set confirm=true on
+          the first call or without a yes. Running it again updates the same issues, it never duplicates.
+          Report the created and updated issue keys exactly as the tool returns them.
 
         How to answer:
         - Omit repo unless the user names one. The tools then use the most recently scanned repo and say
@@ -78,8 +93,8 @@ modules:
         - If a tool says no scan is stored, tell the user to open the PQ Ready tab in a Jira project and
           click Scan. Do not guess results.
         - For "what should we fix first" questions, call Migration plan with wave 1, then name the top 3
-          items with their priority and effort. Mention that the plan can be created as Jira epics and
-          issues from the PQ Ready project page.
+          items with their priority and effort. Offer to create them as Jira issues with Create plan
+          issues (after confirmation).
         - Quote file paths and line numbers exactly as the tools return them. Keep answers short: lead
           with the answer, then up to 5 bullets. Explain terms like HNDL in one plain sentence the first
           time.
@@ -104,6 +119,7 @@ modules:
         - pq-explain-finding
         - pq-migration-plan
         - pq-check-snippet
+        - pq-create-plan-issues
 
   action:
     - key: pq-scan-summary
@@ -245,6 +261,38 @@ modules:
           description: "Optional file name such as nginx.conf or main.go. Overrides
             language."
 
+    - key: pq-create-plan-issues
+      name: Create plan issues
+      function: act-create-plan-issues
+      actionVerb: CREATE
+      description: |
+        Create or update Jira issues from the migration plan (one epic per wave, one issue per item) as
+        the user. Re-runs update, never duplicate. Without confirm=true it is a dry run that writes nothing.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: "Key of the Jira project to create the issues in, for example PAY.
+            Ask the user if it is not clear."
+        repo:
+          title: Repository
+          type: string
+          required: false
+          description: "Repository as workspace/repo. Omit to use the most recently
+            scanned repo."
+        wave:
+          title: Wave
+          type: integer
+          required: false
+          description: "1, 2 or 3 to create only that wave. Omit for all waves."
+        confirm:
+          title: Confirmed
+          type: boolean
+          required: false
+          description: "true only after the user explicitly confirmed. Omit or false for
+            a dry run that writes nothing."
+
   rovo:mcp:
     - key: pq-ready-mcp
       name: PQ Ready
@@ -273,6 +321,8 @@ modules:
       handler: rovo/forge.migrationPlan
     - key: act-check-snippet
       handler: rovo/forge.checkSnippet
+    - key: act-create-plan-issues
+      handler: rovo/actions.createPlanIssues
 
 resources:
   - key: ui-main

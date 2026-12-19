@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation - PQ Ready</title>
+<meta name="description" content="How to install and use PQ Ready for Jira: scanning Bitbucket repositories, the readiness score, the migration plan in Jira, pull request guard, CBOM export, the Rovo agent and MCP tools.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">PQ Ready</a>
+  <nav>
+    <a href="/docs/" aria-current="page">Docs</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="/support/">Support</a>
+  </nav>
+</header>
+<main>
+<h1>Documentation</h1>
+<p class="lead">PQ Ready is a free Jira Cloud app that finds the cryptography in your Bitbucket Cloud repositories that quantum computers will break, scores the risk and turns it into a migration plan in Jira.</p>
+
+<div class="toc" role="navigation" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#first-scan">Your first scan</a></li>
+    <li><a href="#score">Reading the score</a></li>
+    <li><a href="#findings">Findings</a></li>
+    <li><a href="#plan">Migration plan and Jira issues</a></li>
+    <li><a href="#pr-guard">Pull request guard</a></li>
+    <li><a href="#snippet">Snippet check</a></li>
+    <li><a href="#cbom">CBOM export</a></li>
+    <li><a href="#portfolio">Portfolio page</a></li>
+    <li><a href="#rovo">Rovo agent</a></li>
+    <li><a href="#mcp">MCP tools</a></li>
+    <li><a href="#settings">Admin settings</a></li>
+    <li><a href="#limits">Limits</a></li>
+  </ol>
+</div>
+
+<h2 id="install">1. Install</h2>
+<p>Install PQ Ready from its Atlassian Marketplace listing, pick your Jira Cloud site and accept the permissions. The app runs on Atlassian Forge, so there is nothing to host. It asks for:</p>
+<table>
+  <tr><th>Permission</th><th>Why</th></tr>
+  <tr><td><code>read:jira-work</code></td><td>Read the project's issue types, fields and priorities, and find the issues PQ Ready created earlier.</td></tr>
+  <tr><td><code>write:jira-work</code></td><td>Create and update the migration plan issues, as the user who clicks the button.</td></tr>
+  <tr><td><code>storage:app</code></td><td>Store scan results, plans, Jira issue mappings and settings in Forge storage on your site.</td></tr>
+  <tr><td><code>read:chat:rovo</code></td><td>Run the PQ Ready agent in Rovo chat.</td></tr>
+  <tr><td>Outbound: <code>api.bitbucket.org</code>, <code>bitbucket.org</code></td><td>Read repositories, commits, files and pull requests. These are the only outside hosts the app can contact.</td></tr>
+</table>
+<p>After install, PQ Ready adds three pages: <strong>PQ Ready</strong> in every Jira project, <strong>PQ Ready portfolio</strong> in the Apps menu, and <strong>PQ Ready settings</strong> for Jira admins under Jira settings, Apps.</p>
+
+<h2 id="first-scan">2. Your first scan</h2>
+<ol>
+  <li>Open a Jira project and choose <strong>PQ Ready</strong> in the project sidebar.</li>
+  <li>Enter a Bitbucket Cloud repository as <code>workspace/repository</code> or paste its bitbucket.org URL. Optionally enter a branch or commit; the default is the main branch.</li>
+  <li>Click <strong>Scan</strong>. The scan runs in the background in a Forge queue worker, and the page shows its progress (resolving the repository, downloading files, scanning, saving results).</li>
+</ol>
+<p>Public repositories work without setup. For private repositories a Jira admin first saves a Bitbucket token, see <a href="#settings">Admin settings</a>. PQ Ready downloads the commit as one archive. If that fails, it reads the repository file by file, within Bitbucket's request limits. Repository code is read inside Forge and scanned in memory; only findings are stored, with anything that looks like a key or credential redacted.</p>
+<p>When the scan is done, the results appear in six tabs: Overview, Findings, Migration plan, Pull request guard, CBOM and Check a snippet.</p>
+
+<h2 id="score">3. Reading the score</h2>
+<p>The Overview tab shows a readiness score from 0 to 100, a verdict, the number of findings, the harvest-now-decrypt-later count, quantum-breakable findings in production code and post-quantum crypto already in production. The score is computed from the findings like this:</p>
+<pre><code>risk   = sum over findings of WEIGHT[severity]
+         WEIGHT = { critical: 8, high: 4, medium: 1.5, low: 0.25 }
+base   = 100 * 50 / (50 + risk)
+bonus  = min(0.15, 0.05 * post-quantum algorithm families in production)
+score  = round(base + (100 - base) * bonus)</code></pre>
+<ul>
+  <li>No findings gives 100. One critical finding gives 86, five give 56.</li>
+  <li>The bonus rewards post-quantum algorithms already in production code (for example ML-KEM, ML-DSA or hybrid X25519MLKEM768). It closes part of the remaining gap and never hides findings. Variants of one algorithm count once, and one source line counts at most once.</li>
+  <li>The verdict follows the score: 90 and up is <strong>Ready</strong>, 70 to 89 is <strong>Mostly ready</strong>, 40 to 69 is <strong>Migration needed</strong>, below 40 is <strong>High exposure</strong>.</li>
+  <li>The dashboard fills the formula in with the scan's own numbers, so you can check every score.</li>
+</ul>
+<p>The weights are a product choice, not a published standard. They are fixed so scores are reproducible and comparable between scans. The full method is in <a href="https://github.com/tanDivina/pq-ready/blob/main/app/src/scanner/README.md#readiness-score">how the score is calculated</a>.</p>
+
+<h2 id="findings">4. Findings</h2>
+<p>Each finding is one use of cryptography at a file and line, linked to that line in Bitbucket at the scanned commit. The Findings tab lists them 100 per page and can be filtered, for example to harvest-now-decrypt-later findings only. Details show:</p>
+<ul>
+  <li><strong>Severity</strong> (critical, high, medium, low), from the threat, the code context and the confidence. Findings in tests, vendored code and docs get a lower severity than the same code in production.</li>
+  <li><strong>Threat</strong>: quantum-breakable by Shor's algorithm (RSA, ECDSA, ECDH, DH, DSA), weakened by Grover's algorithm (for example AES-128), or weak today without a quantum computer (for example SHA-1, 3DES).</li>
+  <li><strong>Harvest now, decrypt later</strong>: key exchange and encryption that protect data an attacker can record today and decrypt later. Signatures are not marked.</li>
+  <li><strong>Context</strong> (production, test, vendor or docs), from the file path.</li>
+  <li><strong>Replacement</strong>, such as ML-KEM (FIPS 203) for key exchange or ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) for signatures, with a transition hint where hybrid options exist, the reasoning and references.</li>
+  <li>A short <strong>code excerpt</strong>, redacted before storage, and the rule and finding id.</li>
+</ul>
+<p>Files that were not scanned (binaries, lockfiles, minified files, files over the size or count limit) are listed with the reason, never silently dropped.</p>
+
+<h2 id="plan">5. Migration plan and Jira issues</h2>
+<p>Every scan builds a plan in three waves:</p>
+<ul>
+  <li><strong>Wave 1</strong> stops harvest-now-decrypt-later exposure: production key exchange and encryption, committed private keys, and ciphers or protocols that are weak today.</li>
+  <li><strong>Wave 2</strong> covers authenticity: the remaining production signatures, certificates, JWT algorithms, KMS keys and SSH keys.</li>
+  <li><strong>Wave 3</strong> covers hygiene: weak hashes, AES-128, legacy dependencies, and everything in test, vendor or docs code.</li>
+</ul>
+<p>Findings of the same kind of change in the same module become one plan item, with a priority from the worst severity and an effort estimate.</p>
+<p>To put the plan in Jira, open the Migration plan tab and click <strong>Create issues in</strong> your project. A preview shows what will be created or updated. On confirm, PQ Ready creates one epic per wave and one issue per plan item, linked to its epic where the project allows it. Issues are created as the user who clicks, with that user's Jira permissions, and carry the labels <code>pq-ready</code>, the repository, the plan item key and the wave.</p>
+<p>After a new scan, click the button again (it then reads <strong>Update issues in</strong> your project). PQ Ready updates the issues it created before instead of making duplicates, creates issues only for new plan items, and leaves unchanged issues alone. It remembers which issue belongs to which plan item, and can find its issues again by their labels. If a large plan does not finish within Jira's time limit, PQ Ready says how many items remain; click again to continue.</p>
+
+<h2 id="pr-guard">6. Pull request guard</h2>
+<p>In the Pull request guard tab, enter a pull request number of the scanned repository. PQ Ready scans only the files the pull request changes, at the destination commit and at the source commit, and compares the two. The result is one of:</p>
+<ul>
+  <li><strong>Would block the merge</strong>: the pull request adds quantum-breakable crypto (Shor's algorithm) at high or critical severity in production code.</li>
+  <li><strong>Passes, with lower-risk additions</strong>: it adds other crypto findings worth a look.</li>
+  <li><strong>Passes</strong>: it adds no crypto findings.</li>
+</ul>
+<p>It also lists findings the pull request removes and post-quantum crypto it adds. The check runs on demand from Jira; it does not block merges in Bitbucket by itself. Up to 40 changed files are checked; any others are listed as not checked.</p>
+
+<h2 id="snippet">7. Snippet check</h2>
+<p>In the Check a snippet tab, paste code or config (up to 100 KB) to check it before you commit. An optional file name, such as <code>nginx.conf</code> or <code>main.go</code>, picks the parser. The snippet is scanned in memory and nothing is stored.</p>
+
+<h2 id="cbom">8. CBOM export</h2>
+<p>The CBOM tab generates a CycloneDX 1.6 cryptography bill of materials for the scanned commit: one cryptographic asset per algorithm, every occurrence as evidence with path and line, and post-quantum algorithms already in use. Copy it from the code block to give security or compliance a cryptography inventory. Large CBOMs are shown in part on the page.</p>
+
+<h2 id="portfolio">9. Portfolio page</h2>
+<p><strong>PQ Ready portfolio</strong> lists the repositories scanned on your site (up to the 100 most recent) with readiness score, verdict, findings, critical count, harvest-now-decrypt-later count and post-quantum crypto in production. Open any repository to see its results read-only.</p>
+
+<h2 id="rovo">10. Rovo agent</h2>
+<p>If your site has Rovo, the agent <strong>PQ Ready</strong> is available in Rovo chat. Ask it, for example, "Where are we most exposed to harvest-now-decrypt-later?" or "What should we fix first this sprint?". It answers only from stored scan results through five actions:</p>
+<table>
+  <tr><th>Action</th><th>What it does</th></tr>
+  <tr><td>Scan summary</td><td>Readiness score with its formula, counts by severity, harvest-now-decrypt-later exposure, post-quantum algorithms in use and the top 5 risks.</td></tr>
+  <tr><td>List findings</td><td>Findings, most severe first, filtered by severity, primitive, path, harvest-now-decrypt-later or code context.</td></tr>
+  <tr><td>Explain finding</td><td>Why one finding matters, whether it is exposed to harvest-now-decrypt-later, its NIST replacement and a before and after hint.</td></tr>
+  <tr><td>Migration plan</td><td>The 3-wave plan, or one wave, with priority and effort per item.</td></tr>
+  <tr><td>Check snippet</td><td>Scans pasted code or config in memory and suggests replacements. Nothing is stored.</td></tr>
+</table>
+<p>If you do not name a repository, the agent uses the most recently scanned one and says which. If nothing has been scanned yet, it tells you to run a scan from the PQ Ready project page.</p>
+
+<h2 id="mcp">11. MCP tools</h2>
+<p>The same five actions are published as tools through Atlassian's MCP server (a Forge <code>rovo:mcp</code> module), so a custom agent in Rovo Studio or an outside MCP client can read your scan results and plan. All tools are read-only.</p>
+<ul>
+  <li>In Rovo Studio, add the PQ Ready MCP tools to a custom agent.</li>
+  <li>For an outside client, a site or organization admin first turns on external MCP access for PQ Ready in Atlassian Administration. The client then connects to Atlassian's MCP server, signs in with OAuth and picks the site.</li>
+  <li>Tools only see scans stored on that site.</li>
+</ul>
+<p>The skill file <a href="https://github.com/tanDivina/pq-ready/blob/main/skills/pq-ready/SKILL.md"><code>skills/pq-ready/SKILL.md</code></a> tells third-party agents how to connect and how to use the tools well, with input details and example recipes.</p>
+
+<h2 id="settings">12. Admin settings</h2>
+<p>Jira admins open <strong>PQ Ready settings</strong> under Jira settings, Apps.</p>
+<ul>
+  <li><strong>Bitbucket access.</strong> Save a read-only token to scan private repositories: a repository, project or workspace access token with the Repositories: Read scope, or an Atlassian API token with <code>read:repository:bitbucket</code> plus the account email. You can test it against a repository before saving. The token is stored in Forge secret storage, only sent to Bitbucket and never shown again. <strong>Remove token</strong> deletes it. Anyone who can open PQ Ready on the site can scan every repository the token can read. A token also raises Bitbucket's limit of 60 requests per hour for anonymous access.</li>
+  <li><strong>Scanning.</strong> A default repository to prefill the scan field, and the file limit per scan, from 50 to 1200.</li>
+  <li><strong>Stored results.</strong> <strong>Delete stored results</strong> deletes every scan, migration plan and Jira issue mapping PQ Ready has stored on the site. Settings, the saved token and the Jira issues PQ Ready created stay.</li>
+</ul>
+
+<h2 id="limits">13. Limits</h2>
+<table>
+  <tr><th>Limit</th><th>Value</th></tr>
+  <tr><td>Files per scan</td><td>1200 by default; an admin can set 50 to 1200. Files over the limit are listed as skipped.</td></tr>
+  <tr><td>File size</td><td>Files over 512 KB are skipped and listed.</td></tr>
+  <tr><td>Repository archive</td><td>Up to 25 MB. Larger repositories, or a failed archive download, fall back to reading files one by one within Bitbucket's request budget.</td></tr>
+  <tr><td>Bitbucket requests</td><td>Anonymous access is limited by Bitbucket to 60 requests per hour. The file-by-file fallback uses at most 50 requests without a token and 500 with one.</td></tr>
+  <tr><td>Scan time</td><td>15 minutes per scan (queue worker timeout). A scan that runs longer is marked failed; lower the file limit and try again.</td></tr>
+  <tr><td>Pull request guard</td><td>Up to 40 changed files per check.</td></tr>
+  <tr><td>Snippet check</td><td>Up to 100 KB per snippet.</td></tr>
+  <tr><td>Rovo and MCP results</td><td>Up to 100 findings or plan items per call, 20 by default.</td></tr>
+  <tr><td>Repositories</td><td>Bitbucket Cloud only.</td></tr>
+</table>
+<p>Skipped by design: binary files, lockfiles, minified bundles, source maps, TypeScript declaration files and <code>.git/</code>. Markdown and plain text files are only checked for embedded keys and certificates.</p>
+<p>Questions that are not answered here? See <a href="/support/">support</a>.</p>
+</main>
+<footer>
+  <nav><a href="/docs/">Docs</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a></nav>
+  PQ Ready is made by Divina Endeavors LLC. It is not made or endorsed by Atlassian.
+</footer>
+</body>
+</html>

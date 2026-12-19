@@ -26,7 +26,10 @@ let failed = false;
 // 1. Manifest schema and validators.
 const v = await manifestPkg.validate(false);
 console.log(`Manifest valid: ${v.success}`);
-for (const e of v.errors || []) {
+// The local @forge/manifest schema (13.11.0) predates app.rovo, which the server requires for
+// rovo:mcp apps from 5 Jan 2027 and `forge lint` accepts. Ignore only that one stale rule.
+const stale = (e) => /additional property 'rovo'/.test(e.message || '');
+for (const e of (v.errors || []).filter((e) => !stale(e))) {
   console.log(`  ${e.level || 'error'}: ${e.message}`);
   if ((e.level || 'error') === 'error') failed = true;
 }
