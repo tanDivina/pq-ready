@@ -250,31 +250,23 @@ require Jira admin permission (checked with `/rest/api/3/mypermissions`).
 | `read:jira-work` | Read the project's issue types and create-fields, search for issues the app created earlier (so a second run updates instead of duplicating), and check the user's admin permission. |
 | `write:jira-work` | Create and update the migration plan's epics and tasks, as the user who clicks. |
 | `storage:app` | Store scan results, the plan, the Jira issue mapping, settings and the optional Bitbucket credential in Forge storage. |
-| `read:chat:rovo` | Lets the five PQ Ready actions be used by Rovo agents, including agents customers build in Rovo Studio. |
+| `read:chat:rovo` | Lets the six PQ Ready actions be used by Rovo agents, including agents customers build in Rovo Studio. |
 | External fetch: `api.bitbucket.org`, `bitbucket.org` | Read the Bitbucket repositories and pull requests the user asks to scan. No other host is allowed. |
 
 **Runs on Atlassian:** not eligible, because of the Bitbucket egress.
 
 ---
 
-## Decisions for Dorien
+## Decisions (settled Dec 19 2026)
 
-1. **Marketplace app ID.** DEVPOST "What's next" plans the listing "under a separate app ID once
-   the free version is stable". Decide whether to list the Codegeist app ID
-   (`f6c777ac-784a-4c6e-aab2-3e662d5aeb27`) or register a new one.
-2. **Link URLs.** `/docs/`, `/privacy/`, `/terms/`, `/support/` all return 404
-   today; the live pages are `/privacy/`, `/terms/`, `/support/` and there is no docs page. Either
-   add the pages (or redirects) in `site/`, or paste the slash URLs.
-3. **Privacy page mismatches with the code** (worth fixing in `site/privacy/` before listing):
-   - It says "PQ Ready does not write log lines of its own". The app does write one error line on a
-     failed scan or call (`app/src/forge/scan-job.js:65`, `app/src/forge/service.js:312`),
-     including the repository name.
-   - It says the app does not store email addresses. With the "Atlassian API token" option, the
-     token's email address is stored in Forge secret storage with the token
-     (`app/src/forge/service.js:262`).
-4. **App name:** plain "PQ Ready", or a longer name with search terms (options above).
-5. **Partner name on the banner** is "Divina Endeavors LLC" (from the privacy page). Change
-   `assets.json` and re-render if the Marketplace partner profile uses another name.
+1. **Marketplace app ID:** the listing uses the copy "PQ Ready Marketplace"
+   (`f154ac13-806e-4511-8f6e-1664fb5ff34d`, folder `~/Projects/pq-ready-marketplace`, synced with
+   `tools/sync-marketplace-copy.sh --deploy`). The Codegeist app stays unlisted so its install link works.
+2. **Link URLs:** all four pages are live (see Links).
+3. **Privacy page:** rewritten; it now discloses the error log line and the token email.
+   "Stores personal data?" is Yes on both apps.
+4. **App name:** PQ Ready.
+5. **Partner name:** Divina Endeavors LLC (Developer Space renamed Dec 19 2026), matching the banner.
 
 ## Regenerate the images
 

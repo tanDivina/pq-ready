@@ -4,7 +4,7 @@
 //   ../raw/<take>.mp4  full-screen captures of the live app (rec.sh), cut by EDIT below
 //   ../personal/p1_open.(mov|mp4) Dorien on camera (slate with the script while missing)
 // Every sped-up piece is labelled with its speed. No third-party music: a soft pad is generated here.
-// Usage: node compose_pq.cjs [workdir] [out.mp4]
+// Usage: node compose_pq.cjs [workdir] [out.mp4]   (then node maya.cjs adds the Maya overlays)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -13,7 +13,7 @@ const FFMPEG = '/opt/homebrew/bin/ffmpeg', FFPROBE = '/opt/homebrew/bin/ffprobe'
 const CHROME = process.env.CHROME || fs.readFileSync(process.env.HOME + '/.local/video-tools/CHROME_PATH', 'utf8').trim();
 const WORK = process.argv[2] || path.join(process.env.HOME, 'Desktop', 'PQReady_Video', 'promo_work');
 const ROOT = path.dirname(WORK), RAW = path.join(ROOT, 'raw'), PERSONAL = path.join(ROOT, 'personal');
-const OUT = process.argv[3] || path.join(ROOT, 'pq_ready_demo.mp4');
+const OUT = process.argv[3] || path.join(ROOT, 'pq_ready_demo_base.mp4');
 const SEG = path.join(WORK, 'seg'), PCS = path.join(WORK, 'pieces'), CARDS = path.join(WORK, 'cards');
 for (const d of [SEG, PCS, CARDS]) fs.mkdirSync(d, { recursive: true });
 
