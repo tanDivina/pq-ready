@@ -58,7 +58,7 @@
   <li>Enter a Bitbucket Cloud repository as <code>workspace/repository</code> or paste its bitbucket.org URL. Optionally enter a branch or commit; the default is the main branch.</li>
   <li>Click <strong>Scan</strong>. The scan runs in the background in a Forge queue worker, and the page shows its progress (resolving the repository, downloading files, scanning, saving results).</li>
 </ol>
-<p>Public repositories work without setup. For private repositories a Jira admin first saves a Bitbucket token, see <a href="#settings">Admin settings</a>. PQ Ready downloads the commit as one archive. If that fails, it reads the repository file by file, within Bitbucket's request limits. Repository code is read inside Forge and scanned in memory; only findings are stored, with anything that looks like a key or credential redacted.</p>
+<p>Public repositories work without setup. For private repositories a Jira admin first saves a Bitbucket repository access token, see <a href="#settings">Admin settings</a>. PQ Ready downloads the commit as one archive. If that fails, it reads the repository file by file, within Bitbucket's request limits. Repository code is read inside Forge and scanned in memory; only findings are stored, with anything that looks like a key or credential redacted.</p>
 <p>When the scan is done, the results appear in six tabs: Overview, Findings, Migration plan, Pull request guard, CBOM and Check a snippet.</p>
 
 <h2 id="score">3. Reading the score</h2>
@@ -141,7 +141,7 @@ score  = round(base + (100 - base) * bonus)</code></pre>
 <h2 id="settings">12. Admin settings</h2>
 <p>Jira admins open <strong>PQ Ready settings</strong> under Jira settings, Apps.</p>
 <ul>
-  <li><strong>Bitbucket access.</strong> Save a read-only token to scan private repositories: a repository, project or workspace access token with the Repositories: Read scope, or an Atlassian API token with <code>read:repository:bitbucket</code> plus the account email. You can test it against a repository before saving. The token is stored in Forge secret storage, only sent to Bitbucket and never shown again. <strong>Remove token</strong> deletes it. Anyone who can open PQ Ready on the site can scan every repository the token can read. A token also raises Bitbucket's limit of 60 requests per hour for anonymous access.</li>
+  <li><strong>Bitbucket access.</strong> Save a read-only token to scan private repositories: a repository, project or workspace access token with the Repositories: Read scope, created in Bitbucket under Repository settings, Access tokens (or the project or workspace settings). PQ Ready never asks for your Atlassian password or a personal API token. If an earlier version saved a personal API token, PQ Ready removes it and asks for a repository access token. You can test it against a repository before saving. The token is stored in Forge secret storage, only sent to Bitbucket and never shown again. <strong>Remove token</strong> deletes it. Anyone who can open PQ Ready on the site can scan every repository the token can read. A token also raises Bitbucket's limit of 60 requests per hour for anonymous access.</li>
   <li><strong>Scanning.</strong> A default repository to prefill the scan field, and the file limit per scan, from 50 to 1200.</li>
   <li><strong>Stored results.</strong> <strong>Delete stored results</strong> deletes every scan, migration plan and Jira issue mapping PQ Ready has stored on the site. Settings, the saved token and the Jira issues PQ Ready created stay.</li>
 </ul>

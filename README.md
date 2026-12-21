@@ -77,8 +77,10 @@ forge deploy
 forge install                    # Jira site; then share the installation link for judging
 ```
 
-`BB_DEMO_TOKEN` is only used for the demo repo. Other repos use the token a Jira admin saves on the
-settings page (stored with Forge secret storage), or are read anonymously if public.
+`BB_DEMO_TOKEN` is only used for the demo repo. Other repos use the optional Bitbucket repository,
+project or workspace access token (read-only, `repository:read`) a Jira admin saves on the settings page
+(stored with Forge secret storage), or are read anonymously if public. The app never asks for Atlassian
+account passwords or personal API tokens.
 
 ## How the score works
 

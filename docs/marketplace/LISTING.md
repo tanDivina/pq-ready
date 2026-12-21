@@ -100,7 +100,7 @@ anyone can pick up.
 - **Scan a Bitbucket repository.** Type `workspace/repository`. The scan runs in a Forge queue
   worker, downloads the commit as one archive (or walks the file tree if that fails) and lists every
   skipped file and why. Public repositories need no setup; for private ones a Jira admin saves a
-  read-only Bitbucket token once.
+  read-only Bitbucket repository, project or workspace access token once.
 - **Find the crypto quantum computers will break** in TypeScript and JavaScript, Java and Kotlin,
   Go, Python, C#, Ruby, PHP, Rust, C and C++, Swift, shell, and config: nginx and Apache TLS,
   Spring, sshd, OpenSSL, Terraform and CloudFormation KMS keys, Kubernetes cert-manager, and PEM
@@ -199,10 +199,10 @@ Everything it stores is in Forge hosted storage on the customer's Atlassian site
   the app created (per repository and project).
 - Scan job status, a short-lived lock record, and settings (for example whether a token is saved and
   when).
-- Optional: one Bitbucket credential saved by a Jira admin for private repositories, in Forge secret
-  storage (`kvs.setSecret`). If the admin chooses an Atlassian API token instead of a repository
-  access token, the email address of the token's account is stored with it, because Bitbucket needs
-  it for that token type. (`app/src/forge/service.js`)
+- Optional: one Bitbucket repository, project or workspace access token (read-only,
+  `repository:read`) saved by a Jira admin for private repositories, in Forge secret storage
+  (`kvs.setSecret`). The app never asks for or stores Atlassian account passwords, personal API
+  tokens or email addresses. (`app/src/forge/service.js`)
 - Repository code is not stored. Snippets pasted into "Check a snippet" or the Rovo agent are
   scanned in memory and not stored.
 - The app does not store names or account IDs of Jira users.
@@ -213,16 +213,16 @@ follows the location of the host product.
 
 **Does the app send data outside Atlassian?** Only to Bitbucket Cloud: `api.bitbucket.org` and
 `bitbucket.org`, the only egress declared in the manifest (`permissions.external.fetch.backend`).
-Requests read repository archives, file trees, file contents and pull request diffstats, authenticated with the saved credential or anonymously for public repositories.
+Requests read repository archives, file trees, file contents and pull request diffstats, authenticated with the saved repository access token or anonymously for public repositories.
 
 **Encryption.** Handled by Atlassian Forge: Forge hosted storage is encrypted at rest, and the
-saved Bitbucket credential is kept in Forge secret storage. All requests to Bitbucket use HTTPS.
+saved Bitbucket access token is kept in Forge secret storage. All requests to Bitbucket use HTTPS.
 
 **Retention and deletion.**
 
 - A new scan of a repository replaces the previous result.
 - A Jira admin can delete all scans, plans and issue mappings at any time: PQ Ready settings,
-  Delete stored results (settings are kept). The saved Bitbucket credential can be removed
+  Delete stored results (settings are kept). The saved Bitbucket access token can be removed
   separately on the same page.
 - On uninstall, Forge soft-deletes the app's hosted storage and keeps it for Atlassian's retention
   period (28 days per the Forge "Hosted storage data lifecycle" page), after which it is deleted. A
@@ -249,7 +249,7 @@ require Jira admin permission (checked with `/rest/api/3/mypermissions`).
 |---|---|
 | `read:jira-work` | Read the project's issue types and create-fields, search for issues the app created earlier (so a second run updates instead of duplicating), and check the user's admin permission. |
 | `write:jira-work` | Create and update the migration plan's epics and tasks, as the user who clicks. |
-| `storage:app` | Store scan results, the plan, the Jira issue mapping, settings and the optional Bitbucket credential in Forge storage. |
+| `storage:app` | Store scan results, the plan, the Jira issue mapping, settings and the optional Bitbucket access token in Forge storage. |
 | `read:chat:rovo` | Lets the six PQ Ready actions be used by Rovo agents, including agents customers build in Rovo Studio. |
 | External fetch: `api.bitbucket.org`, `bitbucket.org` | Read the Bitbucket repositories and pull requests the user asks to scan. No other host is allowed. |
 
@@ -263,7 +263,9 @@ require Jira admin permission (checked with `/rest/api/3/mypermissions`).
    (`f154ac13-806e-4511-8f6e-1664fb5ff34d`, folder `~/Projects/pq-ready-marketplace`, synced with
    `tools/sync-marketplace-copy.sh --deploy`). The Codegeist app stays unlisted so its install link works.
 2. **Link URLs:** all four pages are live (see Links).
-3. **Privacy page:** rewritten; it now discloses the error log line and the token email.
+3. **Privacy page:** rewritten; it now discloses the error log line. Since the Dec 21 2026 rejection
+   (collecting Atlassian account credentials) it states that only an optional repository access token
+   is stored and no account email.
    "Stores personal data?" is Yes on both apps.
 4. **App name:** PQ Ready.
 5. **Partner name:** Divina Endeavors LLC (Developer Space renamed Dec 19 2026), matching the banner.

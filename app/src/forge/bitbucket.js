@@ -53,16 +53,13 @@ export function decode(path, buf) {
 }
 
 export function authHeader(cred) {
-  if (!cred || !cred.token) return undefined;
-  if (cred.kind === 'api-token') {
-    if (!cred.email) return undefined;
-    return 'Basic ' + Buffer.from(`${cred.email}:${cred.token}`).toString('base64');
-  }
+  // Only Bitbucket access tokens (Bearer). Personal Atlassian credentials are never used.
+  if (!cred || !cred.token || cred.kind !== 'access-token' || cred.email) return undefined;
   return `Bearer ${cred.token}`;
 }
 
 /**
- * @param {{ fetch: (url: string, init?: object) => Promise<any>, credential?: {kind: string, token: string, email?: string},
+ * @param {{ fetch: (url: string, init?: object) => Promise<any>, credential?: {kind: 'access-token', token: string},
  *           credentialSource?: string, limits?: Partial<typeof LIMITS> }} deps
  */
 export function createBitbucketClient(deps) {

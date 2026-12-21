@@ -606,7 +606,7 @@ function ProjectPage({ info }) {
           </Inline>
           {!active || error ? (
             <Text size="small" color="color.text.subtlest">
-              {info.hasToken ? 'Private repositories are read with the token a Jira admin saved in PQ Ready settings.' : 'Public repositories work without setup. For private repositories a Jira admin adds a Bitbucket token in PQ Ready settings.'}
+              {info.hasToken ? 'Private repositories are read with the token a Jira admin saved in PQ Ready settings.' : 'Public repositories work without setup. For private repositories a Jira admin adds a Bitbucket repository access token in PQ Ready settings.'}
               {info.demoRepo ? ` Demo repository: ${info.demoRepo}.` : ''}
             </Text>
           ) : null}
@@ -671,9 +671,8 @@ function SettingsPage({ info }) {
   const [s, setS] = useState(null);
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState(null);
-  const [kind, setKind] = useState({ label: 'Repository, project or workspace access token', value: 'access-token' });
   const [token, setToken] = useState('');
-  const [email, setEmail] = useState('');
+  const [warning, setWarning] = useState(null);
   const [testRepo, setTestRepo] = useState('');
   const [defaultRepo, setDefaultRepo] = useState('');
   const [maxFiles, setMaxFiles] = useState('1200');
@@ -684,7 +683,7 @@ function SettingsPage({ info }) {
   useEffect(() => { load(); }, []);
 
   async function run(fn, ok) {
-    setBusy(true); setError(null); setMsg(null);
+    setBusy(true); setError(null); setMsg(null); setWarning(null);
     try { await fn(); setMsg(ok); await load(); } catch (e) { setError(e.message); }
     setBusy(false);
   }
@@ -700,17 +699,18 @@ function SettingsPage({ info }) {
       <Box xcss={card}>
         <Stack space="space.150">
           <Heading as="h2" size="medium">Bitbucket access</Heading>
-          <Text>{s.hasToken ? `A ${s.tokenKind === 'api-token' ? 'Atlassian API token' : 'Bitbucket access token'} is saved (since ${when(s.tokenSavedAt)}). It is stored encrypted and never shown again.` : 'No token saved. Public repositories still work, within Bitbucket limits for anonymous access (60 requests per hour).'}</Text>
-          <Text size="small">Use a read-only token: a repository, project or workspace access token with the Repositories: Read scope, or an Atlassian API token with read:repository:bitbucket plus the account email.</Text>
+          {s.legacyTokenRemoved ? <SectionMessage appearance="warning"><Text>The personal Atlassian API token saved earlier was removed, because PQ Ready no longer accepts personal account credentials. Add a Bitbucket repository access token to scan private repositories again.</Text></SectionMessage> : null}
+          <Text>{s.hasToken ? `A Bitbucket access token is saved (since ${when(s.tokenSavedAt)}). It is stored encrypted and never shown again.` : 'No token saved. Public repositories still work, within Bitbucket limits for anonymous access (60 requests per hour).'}</Text>
+          <Text size="small">For private repositories, paste a Bitbucket repository, project or workspace access token with read-only scope (Repositories: Read, repository:read). This is NOT your personal Atlassian API token or password: PQ Ready never asks for those.</Text>
+          <Text size="small">To create one in Bitbucket: open the repository, go to Repository settings &gt; Access tokens, select Create access token, tick only Repositories: Read and copy the token (it starts with ATCTT).</Text>
           <SectionMessage appearance="warning"><Text>Anyone who can open PQ Ready in this site can scan every repository this token can read.</Text></SectionMessage>
+          {warning ? <SectionMessage appearance="warning"><Text>{warning}</Text></SectionMessage> : null}
           <Box xcss={xcss({ maxWidth: '520px' })}>
             <Stack space="space.100">
-              <Box><Label labelFor="t-kind">Token type</Label><Select inputId="t-kind" value={kind} onChange={setKind} options={[{ label: 'Repository, project or workspace access token', value: 'access-token' }, { label: 'Atlassian API token (with email)', value: 'api-token' }]} /></Box>
-              <Box><Label labelFor="t-token">Token</Label><Textfield id="t-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" /></Box>
-              {kind.value === 'api-token' ? <Box><Label labelFor="t-email">Account email</Label><Textfield id="t-email" value={email} onChange={(e) => setEmail(e.target.value)} /></Box> : null}
+              <Box><Label labelFor="t-token">Repository, project or workspace access token</Label><Textfield id="t-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" /></Box>
               <Box><Label labelFor="t-test">Test against repository (recommended)</Label><Textfield id="t-test" value={testRepo} onChange={(e) => setTestRepo(e.target.value)} placeholder="workspace/repository" /></Box>
               <Box><ButtonGroup>
-                <Button appearance="primary" isDisabled={busy || !token.trim()} onClick={() => run(async () => { const r = await call('saveBitbucketCredential', { kind: kind.value, token, email, testRepo: testRepo.trim() || undefined }); setToken(''); return r; }, 'Token saved.')}>Save token</Button>
+                <Button appearance="primary" isDisabled={busy || !token.trim()} onClick={() => run(async () => { const r = await call('saveBitbucketCredential', { token, testRepo: testRepo.trim() || undefined }); setToken(''); if (r && r.warning) setWarning(r.warning); return r; }, 'Token saved.')}>Save token</Button>
                 {s.hasToken ? <Button appearance="danger" isDisabled={busy} onClick={() => run(() => call('deleteBitbucketCredential'), 'Token removed.')}>Remove token</Button> : null}
               </ButtonGroup></Box>
             </Stack>

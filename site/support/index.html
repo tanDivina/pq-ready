@@ -28,7 +28,7 @@
   <li><strong>The form below</strong> sends your message straight to our support inbox.</li>
 </ul>
 <p>We aim to reply within 2 business days. PQ Ready is a free app, so support is offered on a best-effort basis, without a service level agreement. The <a href="/docs/">documentation</a> covers most setup questions.</p>
-<p>When you report a problem, include the repository name if you can share it (for example <code>acme/payments-api</code>), the step that failed and the exact message PQ Ready showed. Never send a Bitbucket token, password or private key.</p>
+<p>When you report a problem, include the repository name if you can share it (for example <code>acme/payments-api</code>), the step that failed and the exact message PQ Ready showed. Never send a Bitbucket access token, password, API token or private key.</p>
 
 <form id="support" novalidate>
   <label for="name">Name</label>
@@ -49,7 +49,7 @@
 <h2>Frequently asked questions</h2>
 
 <h3>Can PQ Ready scan private repositories?</h3>
-<p>Yes. Public Bitbucket Cloud repositories work without setup. For private ones, a Jira admin saves a read-only token in PQ Ready settings (Jira settings, Apps, PQ Ready settings): either a repository, project or workspace access token with the Repositories: Read scope, or an Atlassian API token with <code>read:repository:bitbucket</code> plus the email address of the account that created it. The token is kept in Forge secret storage, is only sent to Bitbucket and is never shown again. Anyone who can open PQ Ready on your site can scan every repository that token can read, so give it the narrowest access that covers the repositories you want to scan. A token also raises Bitbucket's limit of 60 anonymous requests per hour.</p>
+<p>Yes. Public Bitbucket Cloud repositories work without setup. For private ones, a Jira admin saves a read-only token in PQ Ready settings (Jira settings, Apps, PQ Ready settings): a repository, project or workspace access token with the Repositories: Read scope, created in Bitbucket under Repository settings, Access tokens. PQ Ready never asks for an Atlassian password or a personal API token. The token is kept in Forge secret storage, is only sent to Bitbucket and is never shown again. Anyone who can open PQ Ready on your site can scan every repository that token can read, so give it the narrowest access that covers the repositories you want to scan. A token also raises Bitbucket's limit of 60 anonymous requests per hour.</p>
 
 <h3>What does a scan read?</h3>
 <p>The files of one repository at one commit (the main branch, or the branch or commit you enter), downloaded from Bitbucket into a Forge function and scanned in memory. It looks for code-shaped uses of cryptography, such as calls, constructors, config directives, key files and dependency entries, not for bare words like "RSA" in prose. Binary files, lockfiles, minified bundles, TypeScript declaration files and files over 512 KB are skipped, and every skipped file is listed in the scan with its reason. Only findings are stored. See the <a href="/privacy/">privacy policy</a>.</p>

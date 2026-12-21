@@ -26,10 +26,27 @@ const MAX_PORTFOLIO = 100;
  * @property {Pick<Console,'error'|'log'>} [log]
  */
 
+/**
+ * Read the admin-saved Bitbucket secret. Only Bitbucket access tokens (Bearer) are supported.
+ * Before Dec 2026 an admin could also save a personal Atlassian API token plus email; Marketplace
+ * does not allow apps to hold Atlassian account credentials, so any such legacy secret is deleted
+ * here on first read and the settings record is flagged so the admin sees a one-line notice.
+ * Token values are never logged.
+ */
+export async function readSavedCredential(storage) {
+  const secret = await storage.getSecret();
+  if (!secret || !secret.token) return null;
+  if (secret.kind === 'access-token' && !secret.email) return { kind: 'access-token', token: secret.token };
+  await storage.deleteSecret();
+  const s = await storage.getSettings();
+  await storage.setSettings({ ...s, hasToken: false, tokenKind: null, tokenSavedAt: null, legacyTokenRemoved: true });
+  return null;
+}
+
 /** Credential for a repo. Admin-saved secret first, then the demo token for the demo repo only. */
 export async function credentialFor(deps, repoId) {
-  const secret = await deps.storage.getSecret();
-  if (secret && secret.token) return { credential: secret, source: 'saved token' };
+  const secret = await readSavedCredential(deps.storage);
+  if (secret) return { credential: secret, source: 'saved token' };
   const demo = deps.env && deps.env.PQ_DEMO_REPO ? safeRepoId(deps.env.PQ_DEMO_REPO) : null;
   if (demo && demo === repoId && deps.env.BB_DEMO_TOKEN) return { credential: { kind: 'access-token', token: deps.env.BB_DEMO_TOKEN }, source: 'demo repo token' };
   return { credential: null, source: 'anonymous' };
@@ -99,6 +116,7 @@ export function createService(deps) {
 
   return {
     async getContextInfo(_payload, context) {
+      await readSavedCredential(storage);
       const settings = await storage.getSettings();
       const index = await storage.getIndex();
       const ext = (context && context.extension) || {};
@@ -108,7 +126,6 @@ export function createService(deps) {
         moduleKey: (context && context.moduleKey) || null,
         isAdmin: await deps.isAdmin().catch(() => false),
         hasToken: !!settings.hasToken,
-        tokenKind: settings.tokenKind || null,
         demoRepo: demo ? display(demo) : null,
         demoTokenConfigured: !!(deps.env && deps.env.BB_DEMO_TOKEN),
         defaultRepo: settings.defaultRepo ? display(settings.defaultRepo) : demo ? display(demo) : null,
@@ -243,8 +260,9 @@ export function createService(deps) {
 
     async getSettings() {
       await requireAdmin(deps);
+      await readSavedCredential(storage);
       const s = await storage.getSettings();
-      return { defaultRepo: s.defaultRepo ? display(s.defaultRepo) : '', maxFiles: s.maxFiles || 1200, hasToken: !!s.hasToken, tokenKind: s.tokenKind || null, tokenSavedAt: s.tokenSavedAt || null, demoTokenConfigured: !!(deps.env && deps.env.BB_DEMO_TOKEN) };
+      return { defaultRepo: s.defaultRepo ? display(s.defaultRepo) : '', maxFiles: s.maxFiles || 1200, hasToken: !!s.hasToken, legacyTokenRemoved: !!s.legacyTokenRemoved, tokenSavedAt: s.tokenSavedAt || null, demoTokenConfigured: !!(deps.env && deps.env.BB_DEMO_TOKEN) };
     },
 
     async saveSettings(payload = {}) {
@@ -262,22 +280,19 @@ export function createService(deps) {
 
     async saveBitbucketCredential(payload = {}) {
       await requireAdmin(deps);
-      const kind = payload.kind === 'api-token' ? 'api-token' : 'access-token';
-      const token = typeof payload.token === 'string' ? payload.token.trim() : '';
-      const email = typeof payload.email === 'string' ? payload.email.trim() : '';
-      if (token.length < 16 || token.length > 4000 || /\s/.test(token)) throw new UserError('That does not look like a Bitbucket token. Paste the whole token without spaces.', 'bad-input');
-      if (kind === 'api-token' && !/^[^@\s]+@[^@\s]+$/.test(email)) throw new UserError('An Atlassian API token needs the email address of the account that created it.', 'bad-input');
+      const { token, warning } = checkAccessToken(payload);
       let testedRepo = null;
       if (payload.testRepo) {
         const { repoId, workspace, slug } = parseRepo(payload.testRepo);
-        const bb = createBitbucketClient({ fetch: deps.fetch, credential: { kind, token, email }, credentialSource: 'new token' });
+        const bb = createBitbucketClient({ fetch: deps.fetch, credential: { kind: 'access-token', token }, credentialSource: 'new token' });
         await bb.getRepo(workspace, slug); // throws a readable UserError if the token cannot read it
         testedRepo = display(repoId);
       }
-      await storage.setSecret({ kind, token, ...(kind === 'api-token' ? { email } : {}) });
+      await storage.setSecret({ kind: 'access-token', token });
       const s = await storage.getSettings();
-      await storage.setSettings({ ...s, hasToken: true, tokenKind: kind, tokenSavedAt: now().toISOString() });
-      return { ok: true, testedRepo }; // never echo the token
+      delete s.legacyTokenRemoved;
+      await storage.setSettings({ ...s, hasToken: true, tokenKind: 'access-token', tokenSavedAt: now().toISOString() });
+      return { ok: true, testedRepo, ...(warning ? { warning } : {}) }; // never echo the token
     },
 
     async deleteStoredResults() {
@@ -290,10 +305,31 @@ export function createService(deps) {
       await requireAdmin(deps);
       await storage.deleteSecret();
       const s = await storage.getSettings();
+      delete s.legacyTokenRemoved;
       await storage.setSettings({ ...s, hasToken: false, tokenKind: null, tokenSavedAt: null });
       return { ok: true };
     },
   };
+}
+
+const ACCESS_TOKEN_PREFIX = 'ATCTT'; // Bitbucket repository, project and workspace access tokens
+const ATLASSIAN_API_TOKEN_PREFIX = 'ATATT'; // personal Atlassian account API tokens (not accepted)
+
+/**
+ * Validate an admin-supplied Bitbucket access token. Only repository, project or workspace access
+ * tokens are accepted. Personal Atlassian credentials (API tokens, emails, passwords, app passwords
+ * in user:secret form) are refused. Unknown prefixes are accepted with a warning, not refused.
+ * The error messages never include the token.
+ */
+export function checkAccessToken(payload = {}) {
+  if (payload.kind !== undefined && payload.kind !== 'access-token') throw new UserError('PQ Ready only accepts a Bitbucket repository, project or workspace access token. Personal Atlassian API tokens and passwords are not supported.', 'bad-input');
+  if (payload.email !== undefined || payload.password !== undefined || payload.username !== undefined) throw new UserError('PQ Ready does not take an email, username or password. Paste only a Bitbucket repository, project or workspace access token.', 'bad-input');
+  const token = typeof payload.token === 'string' ? payload.token.trim() : '';
+  if (token.length < 16 || token.length > 4000 || /\s/.test(token)) throw new UserError('That does not look like a Bitbucket access token. Paste the whole token without spaces.', 'bad-input');
+  if (token.startsWith(ATLASSIAN_API_TOKEN_PREFIX)) throw new UserError('This is a personal Atlassian API token. PQ Ready does not accept personal account credentials. Create a repository, project or workspace access token in Bitbucket (Repository settings > Access tokens, scope Repositories: Read) and paste that instead.', 'bad-input');
+  if (token.includes('@') || token.includes(':')) throw new UserError('That looks like an email or password, not an access token. Paste only a Bitbucket repository, project or workspace access token.', 'bad-input');
+  const warning = token.startsWith(ACCESS_TOKEN_PREFIX) ? null : 'This token does not start with ATCTT, the usual prefix of Bitbucket access tokens. It was saved, but check that it is a repository, project or workspace access token and not a personal credential.';
+  return { token, warning };
 }
 
 function jiraUserError(e, projectKey) {

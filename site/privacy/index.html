@@ -46,9 +46,10 @@
   <tr><td>Migration plans</td><td>The 3-wave plan built from the findings: item titles, descriptions, priority, effort and the ids of the findings each item covers.</td></tr>
   <tr><td>Jira issue mappings</td><td>Which Jira issue key belongs to which plan item, per repository and project, and when the plan was last synced.</td></tr>
   <tr><td>Scan status</td><td>The state of the latest scan job per repository (queued, running, done or failed), with counts and any error message.</td></tr>
-  <tr><td>Settings</td><td>A default repository, the file limit per scan, and whether a Bitbucket token is saved (its type and the date it was saved, not the token).</td></tr>
-  <tr><td>Bitbucket token (optional)</td><td>Only if a Jira admin saves one in PQ Ready settings to scan private repositories. It is kept in Forge secret storage, which Atlassian encrypts, separate from the other data. For an Atlassian API token, the account email address that goes with it is stored with it. The token is only sent to Bitbucket in the Authorization header. It is never shown again, logged or returned to the browser.</td></tr>
+  <tr><td>Settings</td><td>A default repository, the file limit per scan, and whether a Bitbucket access token is saved (and the date it was saved, not the token).</td></tr>
+  <tr><td>Bitbucket repository access token (optional)</td><td>Only if a Jira admin saves one in PQ Ready settings to scan private repositories: a read-only repository, project or workspace access token created in Bitbucket. It is kept in Forge secret storage, which Atlassian encrypts, separate from the other data, and the admin can delete it at any time. The token is only sent to Bitbucket in the Authorization header. It is never shown again, logged or returned to the browser.</td></tr>
 </table>
+<p>PQ Ready never asks for or stores Atlassian account passwords, personal API tokens or account email addresses. The only credential it can store is the optional repository access token above. If an earlier version of the app saved a personal API token, the app deletes it and asks the admin for a repository access token instead.</p>
 <p>The app does not store names or Atlassian account IDs of the people who use it. Jira issues it creates are created as the user who clicks the button, so Jira records that user as the reporter, as with any issue they create by hand. Those issues live in your Jira project, not in the app's storage.</p>
 
 <h2>What leaves Atlassian</h2>
@@ -75,8 +76,8 @@
 <h2>How long data is kept, and how to delete it</h2>
 <ul>
   <li>A new scan of a repository replaces its stored scan and plan.</li>
-  <li>A Jira admin can delete every stored scan, migration plan, Jira issue mapping and scan status on the site in PQ Ready settings, under Stored results, with Delete stored results. Settings and a saved token stay until removed separately.</li>
-  <li>A Jira admin can remove the saved Bitbucket token at any time with Remove token in PQ Ready settings.</li>
+  <li>A Jira admin can delete every stored scan, migration plan, Jira issue mapping and scan status on the site in PQ Ready settings, under Stored results, with Delete stored results. Settings and a saved repository access token stay until removed separately.</li>
+  <li>A Jira admin can delete the saved Bitbucket repository access token at any time with Remove token in PQ Ready settings.</li>
   <li>When the app is uninstalled, Atlassian deletes its Forge storage, including secret storage, under Atlassian's Forge data retention rules.</li>
   <li>Jira issues the app created stay in your project after either step, because they are ordinary Jira issues. Delete them in Jira if you no longer want them.</li>
 </ul>

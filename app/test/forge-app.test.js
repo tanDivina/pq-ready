@@ -65,10 +65,80 @@ test('storage chunks big scans, reassembles them and cleans stale parts', async 
   assert.equal((await storage.getScan('acme:big')).findings.length, 1);
 });
 
-test('auth header: bearer for access tokens, basic for API tokens with email', () => {
+test('auth header: bearer for access tokens only, never basic auth with personal credentials', () => {
   assert.equal(authHeader({ kind: 'access-token', token: 'abc' }), 'Bearer abc');
-  assert.match(authHeader({ kind: 'api-token', token: 'abc', email: 'a@b.c' }), /^Basic /);
+  assert.equal(authHeader({ kind: 'api-token', token: 'abc', email: 'a@b.c' }), undefined, 'legacy API token is not used');
+  assert.equal(authHeader({ kind: 'access-token', token: 'abc', email: 'a@b.c' }), undefined, 'no email-bound credentials');
   assert.equal(authHeader(null), undefined);
+});
+
+test('saveBitbucketCredential: only Bitbucket access tokens, personal credentials refused', async () => {
+  const bb = fakeBitbucket({ ws: 'acme', slug: 'api', commits: { [COMMIT]: REPO_FILES }, head: COMMIT });
+  const { deps, backend } = fakeDeps({ fetch: bb.fetch, jira: fakeJira().jira });
+  const api = safeHandlers(createService(deps), deps.log);
+  const ATATT = 'ATATT3xFfGF0' + 'a'.repeat(40);
+  const refused = [
+    [{ token: ATATT }, /personal Atlassian API token/],
+    [{ kind: 'access-token', token: ATATT }, /personal Atlassian API token/],
+    [{ kind: 'api-token', token: 'ATCTT3xFfGN0' + 'b'.repeat(40), email: 'a@b.c' }, /only accepts a Bitbucket/],
+    [{ token: 'ATCTT3xFfGN0' + 'b'.repeat(40), email: 'a@b.c' }, /does not take an email/],
+    [{ token: 'ATCTT3xFfGN0' + 'b'.repeat(40), password: 'hunter2hunter2' }, /does not take an email/],
+    [{ token: 'someone@example.com' }, /email or password/],
+    [{ token: 'user:app-password-value-123' }, /email or password/],
+    [{ token: 'short' }, /does not look like/],
+  ];
+  for (const [payload, re] of refused) {
+    const r = await api.saveBitbucketCredential(payload);
+    assert.equal(r.ok, false, JSON.stringify(Object.keys(payload)));
+    assert.match(r.error, re);
+    assert.ok(!r.error.includes(payload.token), 'token not echoed in the error');
+  }
+  assert.equal(backend.secrets.size, 0, 'nothing saved');
+
+  const good = await api.saveBitbucketCredential({ token: 'ATCTT3xFfGN0' + 'c'.repeat(40) });
+  assert.equal(good.ok, true);
+  assert.equal(good.data.warning, undefined);
+  assert.deepEqual(Object.keys([...backend.secrets.values()][0]).sort(), ['kind', 'token']);
+  assert.equal([...backend.secrets.values()][0].kind, 'access-token');
+
+  const odd = await api.saveBitbucketCredential({ token: 'x'.repeat(40) });
+  assert.equal(odd.ok, true, 'unknown prefix is accepted');
+  assert.match(odd.data.warning, /ATCTT/);
+});
+
+test('legacy Atlassian API token in storage is deleted and flagged, never used', async () => {
+  const bb = fakeBitbucket({ ws: 'acme', slug: 'api', commits: { [COMMIT]: REPO_FILES }, head: COMMIT });
+  const seen = [];
+  const fetch = (url, init = {}) => { seen.push((init.headers || {}).Authorization); return bb.fetch(url, init); };
+  const { deps, backend } = fakeDeps({ fetch, jira: fakeJira().jira });
+  await deps.storage.setSecret({ kind: 'api-token', token: 'ATATT-legacy-token-value', email: 'admin@example.com' });
+  await deps.storage.setSettings({ hasToken: true, tokenKind: 'api-token', tokenSavedAt: '2026-11-01T00:00:00Z' });
+  const api = safeHandlers(createService(deps), deps.log);
+
+  const ctxInfo = await api.getContextInfo({}, {});
+  assert.equal(ctxInfo.data.hasToken, false);
+  assert.equal(backend.secrets.size, 0, 'legacy secret deleted on first read');
+  const settings = await api.getSettings();
+  assert.equal(settings.data.hasToken, false);
+  assert.equal(settings.data.legacyTokenRemoved, true);
+  assert.ok(!JSON.stringify(settings).includes('legacy-token-value'));
+  assert.ok(!JSON.stringify(settings).includes('admin@example.com'));
+
+  const saved = await api.saveBitbucketCredential({ token: 'ATCTT3xFfGN0' + 'd'.repeat(40) });
+  assert.equal(saved.ok, true);
+  assert.equal((await api.getSettings()).data.legacyTokenRemoved, false, 'notice cleared after a new token');
+  assert.ok(!seen.some((h) => h && h.startsWith('Basic ')));
+});
+
+test('legacy secret read during a scan falls back to anonymous', async () => {
+  const { deps, backend } = fakeDeps({ fetch: async () => ({}), jira: fakeJira().jira });
+  await deps.storage.setSecret({ kind: 'api-token', token: 'ATATT-legacy-token-value', email: 'admin@example.com' });
+  const { credentialFor } = await import('../src/forge/service.js');
+  const r = await credentialFor(deps, 'acme:api');
+  assert.equal(r.credential, null);
+  assert.equal(r.source, 'anonymous');
+  assert.equal(backend.secrets.size, 0);
+  assert.equal((await deps.storage.getSettings()).legacyTokenRemoved, true);
 });
 
 async function runJob({ archive = true }) {

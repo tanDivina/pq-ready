@@ -9,8 +9,10 @@ Forge cannot give one app both `requestBitbucket` and Jira scopes (manifest vali
 scopes next to site scopes; Bitbucket cross-product linking exists only in the Global Apps EAP). Judges test
 on Forge demo sites that have Jira, Confluence, JSM and Rovo but no Bitbucket. So the judged entry is a
 **Jira app** ("PQ Ready", app ID 1) that reads Bitbucket Cloud over HTTPS: public repos with no setup,
-private repos with a repository access token or Atlassian API token that a Jira admin pastes once (stored with
-`kvs.setSecret`). It scans asynchronously, stores results in KVS, renders them with UI Kit, writes the
+private repos with a read-only Bitbucket repository, project or workspace access token that a Jira admin
+pastes once (stored with `kvs.setSecret`). The app never asks for Atlassian account passwords or personal
+API tokens; a personal API token saved by an earlier version is removed automatically and the admin is asked
+for a repository access token. It scans asynchronously, stores results in KVS, renders them with UI Kit, writes the
 migration plan into Jira as epics and issues, and exposes everything to Rovo through an agent, actions and a
 `rovo:mcp` server. A small **companion Bitbucket app** ("PQ Ready Guard", app ID 2, stretch) holds the merge
 check and PR card, because those modules only exist in a Bitbucket installation. The Jira app is complete
@@ -29,7 +31,7 @@ without it.
    issue per plan item appear, with links. Running it again updates nothing twice (idempotent).
 5. Open Rovo chat, pick the **PQ Ready** agent, use a conversation starter ("Where are we exposed and what
    do we fix first?").
-6. Optional: Apps > Manage apps > **PQ Ready settings** to paste a Bitbucket token and scan their own private
+6. Optional: Apps > Manage apps > **PQ Ready settings** to paste a Bitbucket repository access token and scan their own private
    repo. Optional: Rovo Studio custom agent with the PQ Ready MCP tools.
 7. Optional (needs a Bitbucket workspace they admin): second installation link for PQ Ready Guard, enable
    "Custom merge checks" in workspace settings, enable the check on a repo, open a PR that adds RSA.
@@ -43,7 +45,7 @@ without it.
 |---|---|---|
 | `jira:projectPage` | `pq-project-page` | Main UI: repo picker, scan, results, plan, create issues, CBOM |
 | `jira:globalPage` | `pq-portfolio` | Portfolio across all scanned repos (reads `pq:scans:index`) |
-| `jira:adminPage` | `pq-settings` | Bitbucket credential (secret), default repo, scan options |
+| `jira:adminPage` | `pq-settings` | Bitbucket repository access token (secret), default repo, scan options |
 | `consumer` | `pq-scan-consumer` | Runs scans from queue `pq-scan-queue` (900 s, 1024 MB) |
 | `rovo:agent` | `pq-ready-agent` | "PQ Ready" agent, actions below |
 | `action` x5 | `pq-scan-summary`, `pq-list-findings`, `pq-explain-finding`, `pq-migration-plan`, `pq-check-snippet` | GET actions wrapping `app/src/rovo` TOOLS |
@@ -135,7 +137,7 @@ Aligned with `DEFAULT_KEYS` in `app/src/rovo/store.js` (unchanged):
 | `pq:job:{repoId}` | `{state:'queued'|'running'|'done'|'error', jobId, ref, commit, startedAt, finishedAt, files, skipped, error}` (new) | resolver + consumer |
 | `pq:jira:{repoId}:{projectKey}` | `{ epics: {1:key,2:key,3:key}, items: {planItemKey: issueKey}, syncedAt }` (new) | resolver |
 | `pq:settings` | `{ defaultRepo, includeTests, maxFiles }` (new) | admin page |
-| secret `pq:secret:bitbucket` | `{ kind:'access-token'|'api-token', token, email? }` via `kvs.setSecret` (new) | admin page only |
+| secret `pq:secret:bitbucket` | `{ kind:'access-token', token }` via `kvs.setSecret` (new; an old `api-token` secret is deleted on read) | admin page only |
 | Bitbucket app: `pq:pr:{repoUuid}:{prId}:{commit}` | `{ added, removed, checkedAt }` (UUIDs unwrapped) | merge check |
 
 **repoId format (contract note).** KVS keys may not contain `/`. A repoId is `{workspace}:{repoSlug}`
@@ -164,7 +166,7 @@ the same rule applies if it ever grows.
 | `getCbom` | `{ repoId }` | CycloneDX 1.6 JSON (`toCBOM(findings, {pqSignals, timestamp, toolVersion})`) |
 | `checkSnippet` | `{ code, language?, filename? }` | wraps `TOOLS.checkSnippet` |
 | `saveSettings` | `{ defaultRepo?, includeTests?, maxFiles? }` | admin only |
-| `saveBitbucketCredential` | `{ kind, token, email? }` | `{ ok, testedRepo? }`; admin only, never echoes the token |
+| `saveBitbucketCredential` | `{ token }` (repository access token) | `{ ok, testedRepo? }`; admin only, never echoes the token |
 | `deleteBitbucketCredential` | none | `{ ok }`; admin only |
 
 Admin-only resolvers check `context` for site admin (via `GET /rest/api/3/mypermissions?permissions=ADMINISTER`

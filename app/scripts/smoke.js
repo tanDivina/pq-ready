@@ -111,8 +111,11 @@ log(`\nRovo scanSummary: ${rs.text.split('\n')[0]}`);
 const bad = await api.startScan({ repo: 'nobody/missing-repo' }, ctx);
 log(`\nError state (missing repo): ${bad.ok ? 'unexpected ok' : bad.error}`);
 const nonAdmin = safeHandlers(createService({ ...deps, isAdmin: async () => false }), deps.log);
-const denied = await nonAdmin.saveBitbucketCredential({ kind: 'access-token', token: 'x'.repeat(40) });
+const denied = await nonAdmin.saveBitbucketCredential({ token: 'ATCTT' + 'x'.repeat(40) });
 log(`Error state (non-admin saves token): ${denied.error}`);
+const personal = await api.saveBitbucketCredential({ token: 'ATATT' + 'x'.repeat(40) });
+log(`Error state (personal Atlassian API token refused): ${personal.ok ? 'unexpected ok' : personal.error}`);
+if (personal.ok) throw new Error('personal Atlassian API token was accepted');
 
 const portfolio = must(await api.listRepos(), 'listRepos');
 log(`Portfolio: ${portfolio.repos.map((r) => `${r.display} score ${r.score}, ${r.total} findings`).join('; ')}`);

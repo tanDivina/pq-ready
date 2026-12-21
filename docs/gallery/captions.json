@@ -180,7 +180,7 @@
     "file": "09-architecture",
     "label": "Architecture",
     "headline": "How PQ Ready runs on Atlassian Forge",
-    "subtext": "Code is read from Bitbucket and scanned inside Forge. Code itself is never stored: only findings, the plan and an optional token, in Forge storage on your Jira site.",
+    "subtext": "Code is read from Bitbucket and scanned inside Forge. Code itself is never stored: only findings, the plan and an optional repository access token, in Forge storage on your Jira site.",
     "egress": "only api.bitbucket.org and bitbucket.org",
     "footRight": "No servers of our own",
     "_help": "Drawn diagram, no raw capture. Boxes and wires are in template.html (type architecture)."
