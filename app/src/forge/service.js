@@ -43,9 +43,24 @@ export async function bitbucketFor(deps, repoId) {
   const { credential, source } = await credentialFor(deps, repoId);
   const settings = await deps.storage.getSettings();
   return createBitbucketClient({
-    fetch: deps.fetch, credential, credentialSource: source,
+    fetch: source === 'demo repo token' ? demoFallbackFetch(deps.fetch) : deps.fetch, credential, credentialSource: source,
     limits: settings.maxFiles ? { maxFiles: Math.max(50, Math.min(1200, Number(settings.maxFiles))) } : undefined,
   });
+}
+
+/**
+ * The demo repo is public; its token only raises the rate limit. If Bitbucket refuses the token
+ * (expired or revoked), repeat the request without it, so "Scan the demo repository" keeps working.
+ */
+export function demoFallbackFetch(fetchFn) {
+  return async (url, init = {}) => {
+    const res = await fetchFn(url, init);
+    if ((res.status === 401 || res.status === 403) && init.headers && init.headers.Authorization) {
+      const { Authorization, ...headers } = init.headers;
+      return fetchFn(url, { ...init, headers });
+    }
+    return res;
+  };
 }
 
 async function requireAdmin(deps) {
