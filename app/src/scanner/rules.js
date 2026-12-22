@@ -316,6 +316,255 @@ rule({
   prim: 'encryption', threat: 'classically-weak', rec: 'cipher',
 });
 
+// ----- Shared by the JS and Python list rules -----
+
+/** The call that starts at offset i, up to its closing parenthesis (at most 300 characters). */
+function callText(text, i) {
+  let depth = 0;
+  for (let j = i; j < Math.min(text.length, i + 300); j++) {
+    if (text[j] === '(') depth++;
+    else if (text[j] === ')' && --depth <= 0) return text.slice(i, j + 1);
+    else if (text[j] === '\n' && depth === 0) return text.slice(i, j);
+  }
+  return text.slice(i, i + 300);
+}
+
+// True when `between` (the text from an earlier algorithm name to this one) stays inside one list,
+// table, enum or run of `case` labels. Used to report a list once per algorithm type, not per entry.
+function sameList(between) {
+  if (/^['"`]\s*:\s*case\s+$/.test(between) || /^['"`],?\s*\n\s*\w+\s*=\s*$/.test(between)) return true;
+  let depth = 0;
+  let comma = false;
+  for (const c of between) {
+    if (c === ';') return false;
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (--depth < 0) return false;
+    } else if (c === ',' && depth === 0) comma = true;
+  }
+  return comma;
+}
+const LIST_LOOKBACK = 600;
+/** Is there an earlier quoted name matching `source` in the same list literal as offset i? */
+function listedBefore(text, i, source) {
+  const win = text.slice(Math.max(0, i - LIST_LOOKBACK), i);
+  let end = -1;
+  for (const p of win.matchAll(new RegExp(`['"\`](?:${source})(?=['"\`])`, 'g'))) {
+    // An entry that is commented out does not stand in for a live one.
+    if (!/(?:^|\n)[ \t]*(?:\/\/|#|\*)[^\n]*$/.test(win.slice(Math.max(0, p.index - 200), p.index))) end = p.index + p[0].length;
+  }
+  return end >= 0 && sameList(win.slice(end));
+}
+/** A `case 'x':` or `=== 'x'` branch on a name of a type the file already mentioned further up. */
+function repeatedBranch(text, i, source) {
+  if (!/(?:\bcase\s+|[=!]==?\s*|\b(?:indexOf|includes)\s*\(\s*)b?$/.test(text.slice(Math.max(0, i - 40), i))) return false;
+  const first = text.search(new RegExp(`['"\`](?:${source})['"\`]`));
+  return first >= 0 && first < i;
+}
+/** Text of the innermost [...] or (...) around offset i ('' when none is close). */
+function enclosingList(text, i) {
+  let depth = 0;
+  for (let a = i - 1; a >= Math.max(0, i - 1500); a--) {
+    const c = text[a];
+    if (c === ')' || c === ']') depth++;
+    else if ((c === '(' || c === '[') && --depth < 0) {
+      const close = text.slice(i, i + 1500).search(/[)\]]/);
+      return text.slice(a, close < 0 ? i + 1500 : i + close);
+    }
+  }
+  return '';
+}
+
+// JWT algorithm names in lists, tables, comparisons and return values. Only a string that is exactly
+// the name counts, so prose and error messages never match. This is a name, not a call: medium at most.
+rule({
+  id: 'jwt-asymmetric', langs: [...JS, ...PY], hints: ['rs256', 'rs384', 'rs512', 'ps256', 'ps384', 'ps512', 'es256', 'es384', 'es512', 'eddsa'],
+  re: new RegExp(`['"\`](${JWT_ALGS})(?=['"\`])`),
+  emit(m, ctx) {
+    const before = ctx.text.slice(Math.max(0, m.index - 80), m.index);
+    // First entry of `algorithms: [...]` and `alg: ...` is reported by the rule above.
+    if (/\b(?:algorithms?|alg)['"]?\s*[:=]\s*\[?\s*$/.test(before)) return null;
+    // TypeScript unions are types, and test titles are labels.
+    if (/(?<!\|)\|\s*$/.test(before) || /^['"`]\s*\|(?!\|)/.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 20))) return null;
+    if (/\b(?:describe|it|test|context|suite)(?:\.\w+)?\(\s*$/.test(before)) return null;
+    const kind = m[1].startsWith('Ed') ? 'EdDSA' : m[1].startsWith('ES') ? 'ES256K?|ES384|ES512' : `${m[1].slice(0, 2)}(?:256|384|512)`;
+    return listedBefore(ctx.text, m.index, kind) || repeatedBranch(ctx.text, m.index, kind) ? null : { alg: jwtAlg(m[1]) };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'jwt', conf: 'medium', maxSeverity: 'medium', skipComments: true,
+});
+
+// SSH algorithm names (ssh2, paramiko, asyncssh option lists and tables). Names again, so capped.
+const SSH_NAMES = [
+  ['(?:ssh-rsa|rsa-sha2-(?:256|512))(?:-cert-v01@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'RSA (SSH)' }],
+  ['ssh-dss(?:-cert-v01@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'DSA (SSH)' }],
+  ['(?:sk-)?ecdsa-sha2-nistp(?:256|384|521)(?:-cert-v01)?(?:@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'ECDSA (SSH)' }],
+  ['(?:sk-)?ssh-ed25519(?:-cert-v01)?(?:@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'Ed25519 (SSH)' }],
+  ['diffie-hellman-group(?:-exchange|\\d+)-sha(?:1|256|512)', { ruleId: 'ssh-kex-name', alg: 'DH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh', maxSeverity: 'high' }],
+  ['ecdh-sha2-nistp(?:256|384|521)|curve25519-sha256(?:@libssh\\.org)?', { ruleId: 'ssh-kex-name', alg: 'ECDH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh', maxSeverity: 'high' }],
+  ['3des-cbc', { ruleId: 'weak-cipher', alg: '3DES (SSH)', prim: 'encryption', threat: 'classically-weak', rec: 'cipher' }],
+];
+rule({
+  id: 'ssh-algorithm-name', langs: [...JS, ...PY], hints: ['ssh-', '-sha2-', 'diffie-hellman-group', 'curve25519-sha256', '3des-cbc'],
+  re: new RegExp(`['"\`](${SSH_NAMES.map(([s]) => s).join('|')})(?=['"\`])`),
+  emit(m, ctx) {
+    const [source, result] = SSH_NAMES.find(([s]) => new RegExp(`^(?:${s})$`).test(m[1]));
+    // Lists of what to switch off: paramiko disabled_algorithms, ssh2 { remove: [...] }.
+    const before = ctx.text.slice(Math.max(0, m.index - 300), m.index);
+    if (/\bdisabled_algorithms\b[^)]*$/.test(before) || /\bremove['"]?\s*:\s*\[?[^\]}]*$/.test(before)) return null;
+    if (/\bstarts_?with\s*\([^)]*$/i.test(before)) return null; // sniffing the format of a key line
+    // A key exchange list that already offers a PQ hybrid is a positive signal, not a finding.
+    if (result.ruleId === 'ssh-kex-name' && PQ_GROUP.test(enclosingList(ctx.text, m.index))) return null;
+    return listedBefore(ctx.text, m.index, source) || repeatedBranch(ctx.text, m.index, source) ? null : result;
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'ssh-key', conf: 'medium', maxSeverity: 'medium', skipComments: true,
+});
+// XML signature algorithm URIs (xml-crypto, node-saml, signxml).
+rule({
+  id: 'xmldsig-algorithm', langs: [...JS, ...PY], hints: ['xmldsig'],
+  re: /['"`]http:\/\/www\.w3\.org\/\d{4}\/\d{2}\/xmldsig(?:-more)?#(?:(rsa|dsa|ecdsa)-(?:sha\d+|md5)|(sha1))['"`]/,
+  emit: (m) => (m[2] ? { ruleId: 'weak-hash', alg: 'SHA-1', prim: 'hash', threat: 'classically-weak', rec: 'hash' } : { alg: `${m[1].toUpperCase()} (XML signature)` }),
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium', maxSeverity: 'medium', skipComments: true,
+});
+// Textbook modular exponentiation g^x mod p, and the RFC 2409 / RFC 3526 MODP primes in hex.
+rule({
+  id: 'dh-keyexchange', langs: PY, hints: ['pow('],
+  re: /(?<![\w.])pow\s*\(\s*(?:\w+\.)*(?:g|G|generator)\s*,\s*[A-Za-z_][\w.]*\s*,\s*(?:\w+\.)*(?:p|P|prime)\s*\)/,
+  alg: 'DH or ElGamal (modular exponentiation)', prim: 'key-exchange', threat: 'shor-broken', hndl: true, rec: 'kex', conf: 'medium', maxSeverity: 'high', skipComments: true,
+});
+rule({
+  id: 'dh-params', langs: [...JS, ...PY], hints: ['ffffffffffffffffc90fdaa22168c234'], re: /ffffffffffffffffc90fdaa22168c234/i,
+  alg: 'DH (MODP group)', prim: 'key-exchange', threat: 'shor-broken', hndl: true, rec: 'kex', conf: 'medium', maxSeverity: 'high', skipComments: true,
+});
+
+// ===== JavaScript / TypeScript: more library entry points =====
+rule({
+  id: 'node-keygen-wrapped', langs: JS, hints: ['generatekeypair'],
+  // promisify(generateKeyPair)('rsa', ...), generateKeyPairAsync('rsa', ...), jose generateKeyPair('RS256')
+  re: new RegExp(`\\bgenerateKeyPair(?:\\s*\\)\\s*\\(|(?:Async|Promise|P)?\\s*\\()\\s*['"\`](?:(rsa|rsa-pss|ec|dsa|dh|ed25519|ed448|x25519|x448)|(${JWT_ALGS}))['"\`]`),
+  emit(m, ctx) {
+    if (m[2]) return { ruleId: 'jwt-asymmetric', alg: jwtAlg(m[2]), prim: 'signature', rec: 'jwt' };
+    if (/^generateKeyPair\s*\(/.test(m[0])) return null; // plain call: node-keygen above
+    if (m[1] === 'ec') {
+      const curve = normCurve((/namedCurve\s*:\s*['"`]([\w-]+)['"`]/.exec(ctx.after(400)) || [])[1]);
+      const u = ecUsage(ctx);
+      return { ruleId: u.kind === 'ECDH' ? 'ecdh-keygen' : 'ecdsa-keygen', alg: `${u.kind}${curve ? ' ' + curve : ''}`, prim: u.prim, hndl: u.hndl, rec: u.rec };
+    }
+    if (m[1] === 'rsa') return { ruleId: 'rsa-keygen', alg: rsaLabel(num(/modulusLength\s*:\s*(\d{3,5})/, ctx.after(400))), ...rsaUsage(ctx) };
+    const kex = /^(?:dh|x)/.test(m[1]);
+    const alg = { 'rsa-pss': 'RSA', dsa: 'DSA', dh: 'DH', ed25519: 'Ed25519', ed448: 'Ed448', x25519: 'X25519', x448: 'X448' }[m[1]];
+    const id = { 'rsa-pss': 'rsa', dsa: 'dsa', dh: 'dh', ed25519: 'eddsa', ed448: 'eddsa' }[m[1]] || 'ecdh';
+    return { ruleId: `${id}-keygen`, alg, prim: kex ? 'key-exchange' : 'signature', hndl: kex, rec: kex ? 'kex' : 'sig' };
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'node-oneshot-sign', langs: JS, hints: ['crypto.sign', 'crypto.verify'],
+  re: /\bcrypto\.(?:sign|verify)\s*\(\s*(null|undefined|['"`](?:RSA-)?SHA-?\d+['"`])\s*,/i,
+  emit(m) {
+    if (/^(?:null|undefined)$/i.test(m[1])) return { ruleId: 'eddsa-sign', alg: 'Ed25519 or Ed448' };
+    return /rsa/i.test(m[1]) ? { ruleId: 'rsa-sign', alg: 'RSA' } : { ruleId: 'rsa-sign', alg: 'RSA or ECDSA (key-dependent)' };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium',
+});
+rule({
+  id: 'node-sign', langs: JS, hints: ['createsign', 'createverify'],
+  // Digest passed in a variable or built at run time. The quoted form is handled above.
+  re: /\bcrypto\.create(?:Sign|Verify)\s*\(\s*(?:[A-Za-z_$]|`[^`\n]*\$\{)/,
+  emit: () => ({ ruleId: 'rsa-sign', alg: 'RSA or ECDSA (key-dependent)' }),
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium',
+});
+rule({
+  id: 'rsa-sign', langs: JS, hints: ['rsa-sha', 'withrsa', 'withecdsa', 'withdsa'],
+  // OpenSSL digest names and jsrsasign names held in constants, tables and options.
+  re: /(?<!create(?:Sign|Verify)\s*\(\s*)['"`](?:RSA-SHA(?:1|224|256|384|512)|SHA(?:1|224|256|384|512)with(RSA|ECDSA|DSA)(?:andMGF1)?)['"`]/,
+  emit: (m) => ({ ruleId: `${(m[1] || 'RSA').toLowerCase()}-sign`, alg: m[1] || 'RSA' }),
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium', maxSeverity: 'medium', skipComments: true,
+});
+rule({
+  id: 'ecdh-keyexchange', langs: JS, hints: ['crypto.diffiehellman'], re: /\bcrypto\.diffieHellman\s*\(/,
+  alg: 'ECDH or DH (key-dependent)', prim: 'key-exchange', threat: 'shor-broken', hndl: true, rec: 'kex',
+});
+rule({
+  id: 'webcrypto', langs: JS, hints: ['rsassa-pkcs1-v1_5', 'rsa-oaep', 'rsa-pss', 'ecdsa', 'ecdh'],
+  // WebCrypto algorithm objects kept in a file that never touches crypto.subtle itself.
+  guard: (t) => !/\bsubtle\b|webcrypto|SubtleCrypto/.test(t),
+  re: /\bname\s*:\s*['"`](?:(RSASSA-PKCS1-v1_5|RSA-PSS|RSA-OAEP)|(ECDSA|ECDH)['"`]\s*,\s*namedCurve\s*:\s*['"`](P-\d{3}))['"`]/,
+  emit(m) {
+    if (m[1] === 'RSA-OAEP') return { ruleId: 'rsa-encrypt', alg: 'RSA', prim: 'encryption', hndl: true, rec: 'pke' };
+    if (m[2] === 'ECDH') return { ruleId: 'ecdh-keyexchange', alg: `ECDH ${m[3]}`, prim: 'key-exchange', hndl: true, rec: 'kex' };
+    return m[1] ? { ruleId: 'rsa-sign', alg: 'RSA' } : { ruleId: 'ecdsa-sign', alg: `ECDSA ${m[3]}` };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium', maxSeverity: 'high',
+});
+rule({
+  id: 'node-forge-api', langs: JS, hints: ['pki.', 'md.md5', 'md.sha1'],
+  guard: (t) => /\bforge\b/.test(t),
+  re: /\b(?:pki\.(?:rsa\.)?(?:(?:private|public)KeyFrom(?:Pem|Asn1)|decryptRsaPrivateKey|setRsaPublicKey)|md\.(md5|sha1)\.create)\s*\(/,
+  emit(m, ctx) {
+    if (m[1]) return { ruleId: 'weak-hash', alg: m[1] === 'md5' ? 'MD5' : 'SHA-1', prim: 'hash', threat: 'classically-weak', rec: 'hash' };
+    return { ruleId: 'rsa-key-load', alg: 'RSA', ...rsaUsage(ctx) };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium',
+});
+rule({
+  id: 'ecdsa-keygen', langs: JS, hints: ['elliptic'], re: /\bnew\s+(?:(ec)|(?:elliptic\.)?eddsa)\s*\(\s*['"`]([\w-]+)['"`]/,
+  guard: (t) => /['"`]elliptic['"`]/.test(t),
+  emit(m, ctx) {
+    if (!m[1]) return { ruleId: 'eddsa-keygen', alg: 'Ed25519' };
+    const u = ecUsage(ctx);
+    return { ruleId: u.kind === 'ECDH' ? 'ecdh-keygen' : 'ecdsa-keygen', alg: `${u.kind} ${normCurve(m[2])}`, prim: u.prim, hndl: u.hndl, rec: u.rec };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'jsrsasign-keygen', langs: JS, hints: ['keyutil.generatekeypair'], re: /\bKEYUTIL\.generateKeypair\s*\(\s*['"`](RSA|EC)['"`]\s*,\s*['"`]?([\w-]+)/,
+  emit: (m) => (m[1] === 'RSA' ? { ruleId: 'rsa-keygen', alg: rsaLabel(Number(m[2]) || null) } : { ruleId: 'ecdsa-keygen', alg: `ECDSA ${normCurve(m[2])}` }),
+  prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'sodium-classical', langs: JS, hints: ['crypto_sign', 'crypto_box', 'crypto_kx', 'crypto_scalarmult'],
+  re: /\.crypto_(sign|box|kx|scalarmult)(?:_(?:keypair|seed_keypair|detached|verify_detached|open|easy|open_easy|seal|seal_open|client_session_keys|server_session_keys|base))?\s*\(/,
+  emit: (m) => (m[1] === 'sign' ? { ruleId: 'eddsa-sign', alg: 'Ed25519', prim: 'signature', rec: 'sig' } : { ruleId: 'ecdh-keyexchange', alg: 'X25519', prim: 'key-exchange', hndl: true, rec: 'kex' }),
+  threat: 'shor-broken',
+});
+rule({
+  id: 'weak-hash', langs: JS, hints: ['subtle.digest', 'crypto.hash'],
+  re: /\b(?:subtle\.digest\s*\(\s*(?:\{\s*name\s*:\s*)?|crypto\.hash\s*\(\s*)['"`](SHA-?1|MD5)['"`]/i,
+  emit: (m) => ({ alg: /md5/i.test(m[1]) ? 'MD5' : 'SHA-1' }),
+  prim: 'hash', threat: 'classically-weak', rec: 'hash',
+});
+rule({
+  id: 'weak-hash', langs: JS, hints: ['algorithm', 'hashalg'],
+  // Digest chosen by an option or a default: { algorithm: 'sha1' }, algorithm || 'sha1'.
+  re: /\b(?:hash|signature|digest)?(?:algorithm|HashAlg|hashAlg)['"]?\s*(?::|=|\|\||\?\?)\s*['"`](md5|sha-?1)['"`]/i,
+  guard: (t) => !/hmac|[th]otp|authenticator/i.test(t), // HMAC-SHA1 does not depend on collision resistance
+  emit: (m) => ({ alg: /md5/i.test(m[1]) ? 'MD5' : 'SHA-1' }),
+  prim: 'hash', threat: 'classically-weak', rec: 'hash', conf: 'medium', skipComments: true,
+});
+rule({
+  id: 'weak-hash', langs: JS, hints: ['cryptojs.', "md5'", 'md5"', "sha1'", 'sha1"'],
+  // CryptoJS.MD5(...), and the default export of the md5 / sha1 packages.
+  re: /\bCryptoJS\.(MD5|SHA1)\s*\(|\b(?:import\s+\w+\s+from\s+|require\s*\(\s*)['"`](?:crypto-js\/|js-|blueimp-)?(md5|sha1)(?:\.js)?['"`]/,
+  emit: (m) => ({ alg: /md5/i.test(m[1] || m[2]) ? 'MD5' : 'SHA-1', conf: m[1] ? 'high' : 'medium' }),
+  prim: 'hash', threat: 'classically-weak', rec: 'hash',
+});
+rule({
+  id: 'weak-cipher', langs: JS, hints: ['cryptojs.'], re: /\bCryptoJS\.(?:(DES|TripleDES|RC4)\.(?:en|de)crypt\s*\(|mode\.(ECB)\b)/,
+  emit: (m) => (m[2] ? { ruleId: 'ecb-mode', alg: 'AES-ECB', rec: 'ecb' } : { alg: m[1] === 'TripleDES' ? '3DES' : m[1] }),
+  prim: 'encryption', threat: 'classically-weak', rec: 'cipher',
+});
+rule({
+  id: 'symmetric-cipher', langs: JS, hints: ['des-', 'aes-', 'rc4', 'bf-'],
+  // Cipher name kept in a constant and passed to createCipheriv by name.
+  guard: (t) => /\bcreate(?:Dec|C)ipher/.test(t),
+  re: /(?<![=!])[:=]\s*['"`](des-(?:ede3?-)?(?:cbc|ecb|cfb|ofb)|des-ede3|rc4|bf-(?:cbc|ecb)|aes-(?:128|192|256)-ecb|aes-128-(?:cbc|gcm|ctr))['"`]/,
+  emit(m) {
+    const c = classifyCipher(m[1]);
+    return c && { alg: c.alg, threat: c.threat, rec: c.rec, ruleId: c.rec === 'ecb' ? 'ecb-mode' : c.rec === 'aes128' ? 'aes-128' : 'weak-cipher' };
+  },
+  prim: 'encryption', threat: 'classically-weak', rec: 'cipher', conf: 'medium', skipComments: true,
+});
+
 // ===== Python =====
 rule({
   id: 'rsa-keygen', langs: PY, hints: ['generate_private_key', 'rsa.newkeys', 'rsa.generate', '.generate('],
@@ -378,7 +627,7 @@ rule({
 });
 rule({
   id: 'paramiko-key', langs: PY, hints: ['rsakey', 'dsskey', 'ecdsakey', 'ed25519key'],
-  re: /\b(?:paramiko\.)?(RSAKey|DSSKey|ECDSAKey|Ed25519Key)(?:\.(?:generate|from_private_key(?:_file)?)\s*\(|\s*\()/,
+  re: /(?<!\bclass\s+)\b(?:paramiko\.)?(RSAKey|DSSKey|ECDSAKey|Ed25519Key)(?:\.(?:generate|from_private_key(?:_file)?)\s*\(|\s*\()/,
   guard: (t) => /paramiko/.test(t),
   emit: (m, ctx) => ({ alg: { RSAKey: rsaLabel(num(/bits\s*=\s*(\d{3,5})|generate\s*\(\s*(\d{3,5})/, ctx.after(80))), DSSKey: 'DSA', ECDSAKey: 'ECDSA', Ed25519Key: 'Ed25519' }[m[1]] }),
   prim: 'signature', threat: 'shor-broken', rec: 'ssh-key',
@@ -403,7 +652,7 @@ rule({
   re: /\b(?:hashlib\.(md5|sha1)\s*\(|hashlib\.new\s*\(\s*['"](md5|sha1)['"]|hashes\.(MD5|SHA1)\s*\(|(MD5|SHA1)\.new\s*\()/,
   emit(m, ctx) {
     const a = (m[1] || m[2] || m[3] || m[4]).toLowerCase() === 'md5' ? 'MD5' : 'SHA-1';
-    const nonSec = /usedforsecurity\s*=\s*False/.test(ctx.after(160));
+    const nonSec = /usedforsecurity\s*=\s*False/.test(callText(ctx.text, m.index));
     return { alg: a, conf: nonSec ? 'low' : 'high' };
   },
   prim: 'hash', threat: 'classically-weak', rec: 'hash',
@@ -424,6 +673,252 @@ rule({
   re: /\b(?:ssl\.PROTOCOL_(SSLv2|SSLv3|TLSv1|TLSv1_1)|TLSVersion\.(SSLv3|TLSv1|TLSv1_1))\b/,
   emit: (m) => ({ alg: (m[1] || m[2]).replace('_1', '.1') }),
   prim: 'protocol', threat: 'classically-weak', rec: 'tls-legacy',
+});
+
+// ===== Python: names resolved through the imports of the file =====
+// `from cryptography.hazmat.primitives.asymmetric.ec import ECDSA`, `... import padding as asym_padding`
+// and `import hashlib as hl` all give a local name for a library name. A call only counts when its
+// first segment was imported, so a local function with the same name is never reported.
+const PY_IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+(\([^)]*\)|(?:[^\n\\#;]|\\\r?\n)+)|import[ \t]+([\w., \t]+))/gm;
+let pyMemo = { text: null };
+function pyImports(text) {
+  if (pyMemo.text === text) return pyMemo;
+  const names = new Map();
+  const ranges = [];
+  for (const m of text.matchAll(PY_IMPORT)) {
+    ranges.push([m.index, m.index + m[0].length]);
+    const list = (m[2] || m[3]).replace(/#[^\n]*/g, '').replace(/[()\\]/g, ' ');
+    for (const item of list.split(',')) {
+      const p = /^\s*([\w.]+)(?:\s+as\s+(\w+))?\s*$/.exec(item);
+      if (!p) continue;
+      if (m[1]) names.set(p[2] || p[1], `${m[1]}.${p[1]}`);
+      else if (p[2]) names.set(p[2], p[1]);
+      else names.set(p[1].split('.')[0], p[1].split('.')[0]);
+    }
+  }
+  pyMemo = { text, names, ranges };
+  return pyMemo;
+}
+/** Regex for `name(` or `alias.name(`: group 1 = qualifier with its dot, group 2 = name. */
+const pyCall = (names, tail = '\\s*\\(') => new RegExp(`(?<![\\w.])((?:[A-Za-z_]\\w*\\.){0,6})(${names})${tail}`);
+/** Fully qualified library name of a pyCall match, or null when it was not imported. */
+function pyResolve(m, ctx) {
+  const { names, ranges } = pyImports(ctx.text);
+  if (ranges.some(([a, b]) => m.index >= a && m.index < b)) return null;
+  const [head, ...rest] = (m[1] + m[2]).split('.');
+  return names.has(head) ? [names.get(head), ...rest].join('.') : null;
+}
+/** Is column `col` of a line inside a quoted string? Good enough for one line of code. */
+function inString(line, col) {
+  let q = '';
+  for (let i = 0; i < col; i++) {
+    const c = line[i];
+    if (q && c === '\\') i++;
+    else if (q ? c === q : c === '"' || c === "'") q = q ? '' : c;
+  }
+  return q !== '';
+}
+/** An imported name that is only compared, type-checked, annotated or mentioned in a message. */
+function onlyMentioned(m, ctx) {
+  const lineStart = ctx.text.lastIndexOf('\n', m.index) + 1;
+  const before = ctx.text.slice(Math.max(0, m.index - 120), m.index);
+  return inString(ctx.lineText, m.index - lineStart) || /\bisinstance\s*\([^)]*$|\bis\s+(?:not\s+)?$|\bUnion\[[^\]]*$/.test(before);
+}
+const PYCA = /^cryptography\.hazmat\./;
+const PYCRYPTO = /^Crypto(?:dome)?\./;
+
+rule({
+  id: 'rsa-keygen', langs: PY, hints: ['cryptography.hazmat'],
+  re: pyCall('generate_private_key|RSAPublicNumbers|RSAPrivateNumbers'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q) || !/\.rsa\.\w+$/.test(q)) return null;
+    const gen = m[2] === 'generate_private_key';
+    return { ruleId: gen ? 'rsa-keygen' : 'rsa-key-load', alg: rsaLabel(gen ? num(/key_size\s*=\s*(\d{3,5})/, ctx.after(200)) : null), ...rsaUsage(ctx) };
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'ecdsa-keygen', langs: PY, hints: ['cryptography.hazmat'],
+  re: pyCall('generate_private_key|derive_private_key|EllipticCurvePublicNumbers|EllipticCurvePrivateNumbers|EllipticCurvePublicKey\\.from_encoded_point'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q) || !/\.ec\.[\w.]+$/.test(q)) return null;
+    const u = ecUsage(ctx);
+    const gen = m[2] === 'generate_private_key';
+    const curve = gen ? normCurve((/\b(SECP\w+|SECT\w+|Brainpool\w+)/.exec(ctx.after(120)) || [])[1]) : null;
+    return { ruleId: !gen ? 'ec-key-load' : u.kind === 'ECDH' ? 'ecdh-keygen' : 'ecdsa-keygen', alg: `${u.kind}${curve ? ' ' + curve : ''}`, prim: u.prim, hndl: u.hndl, rec: u.rec };
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'ec-curve', langs: PY, hints: ['cryptography.hazmat'], re: pyCall('SECP(?:192R1|224R1|256R1|256K1|384R1|521R1)', '\\b'),
+  // A curve chosen away from the key generation call: a default argument, a table, a variable.
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q)) return null;
+    if (onlyMentioned(m, ctx) || /EllipticCurve\w+\s*\(/.test(ctx.lineText)) return null;
+    if (/\b(?:generate_private_key|derive_private_key|EllipticCurve\w+(?:\.\w+)?)\s*\([^)]*$/.test(ctx.text.slice(Math.max(0, m.index - 160), m.index))) return null;
+    const u = ecUsage(ctx);
+    return { alg: `${u.kind} ${normCurve(m[2])}`, prim: u.prim, hndl: u.hndl, rec: u.rec };
+  },
+  threat: 'shor-broken', conf: 'medium', maxSeverity: 'high', skipComments: true,
+});
+rule({
+  id: 'ecdsa-sign', langs: PY, hints: ['cryptography.hazmat'], re: pyCall('ECDSA|ECDH'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q)) return null;
+    return m[2] === 'ECDSA' ? { alg: 'ECDSA', prim: 'signature', rec: 'sig' } : { ruleId: 'ecdh-keyexchange', alg: 'ECDH', prim: 'key-exchange', hndl: true, rec: 'kex' };
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'dsa-keygen', langs: PY, hints: ['cryptography.hazmat'],
+  re: pyCall('generate_private_key|generate_parameters|DSA(?:Public|Private|Parameter)Numbers|DH(?:Public|Private|Parameter)Numbers'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q)) return null;
+    if (/\.dsa\.\w+$/.test(q)) return { alg: 'DSA', prim: 'signature', rec: 'sig' };
+    return /\.dh\.\w+$/.test(q) ? { ruleId: 'dh-keyexchange', alg: 'DH', prim: 'key-exchange', hndl: true, rec: 'kex' } : null;
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'ecdh-key-load', langs: PY, hints: ['publickey.from_public_bytes'], re: /\b(X25519|X448|Ed25519|Ed448)PublicKey\.from_public_bytes\s*\(/,
+  emit: (m) => (m[1].startsWith('X') ? { alg: m[1], prim: 'key-exchange', hndl: true, rec: 'kex' } : { ruleId: 'eddsa-key-load', alg: m[1], prim: 'signature', rec: 'sig' }),
+  threat: 'shor-broken',
+});
+rule({
+  id: 'ecdh-keyexchange', langs: PY, hints: ['cryptography.hazmat'], re: /\.exchange\s*\(\s*(?=[A-Za-z_][\w.]*\s*\))/,
+  // private_key.exchange(peer) with one argument is X25519, X448 or DH in pyca/cryptography.
+  emit(m, ctx) {
+    const mods = [...pyImports(ctx.text).names.values()].filter((q) => PYCA.test(q));
+    const x = mods.map((q) => /\.(x25519|x448)(?:\.|$)/.exec(q)).find(Boolean);
+    return x ? { alg: x[1].toUpperCase() } : null;
+  },
+  prim: 'key-exchange', threat: 'shor-broken', hndl: true, rec: 'kex', conf: 'medium',
+});
+rule({
+  id: 'rsa-sign', langs: PY, hints: ['cryptography.hazmat'], re: pyCall('OAEP|PKCS1v15|PSS'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCA.test(q)) return null;
+    if (m[2] === 'OAEP' || (m[2] === 'PKCS1v15' && /encrypt|decrypt/i.test(ctx.lineText))) return { ruleId: 'rsa-encrypt', prim: 'encryption', hndl: true, rec: 'pke' };
+    return {};
+  },
+  alg: 'RSA', prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'pycryptodome-key', langs: PY, hints: ['crypto.', 'cryptodome.'],
+  re: pyCall('import_key|importKey|construct|generate|new', '\\s*\\('),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !PYCRYPTO.test(q)) return null;
+    const k = /\.PublicKey\.(RSA|ECC|DSA|ElGamal)\.(\w+)$/.exec(q);
+    if (k) {
+      if (k[1] === 'RSA') return { ruleId: k[2] === 'generate' ? 'rsa-keygen' : 'rsa-key-load', alg: rsaLabel(k[2] === 'generate' ? num(/\(\s*(?:bits\s*=\s*)?(\d{3,5})/, ctx.after(120)) : null), ...rsaUsage(ctx) };
+      if (k[1] === 'ECC') return { ruleId: k[2] === 'generate' ? 'ecdsa-keygen' : 'ec-key-load', alg: `ECDSA${k[2] === 'generate' ? ' ' + (normCurve((/curve\s*=\s*['"]([\w-]+)/.exec(ctx.after(120)) || [])[1]) || '') : ''}`.trim() };
+      return k[1] === 'DSA' ? { ruleId: 'dsa-keygen', alg: 'DSA' } : { ruleId: 'elgamal-keygen', alg: 'ElGamal', prim: 'encryption', hndl: true, rec: 'pke' };
+    }
+    const s = /\.(Signature|Cipher|Hash)\.(\w+)\.new$/.exec(q);
+    if (!s) return null;
+    if (s[1] === 'Signature') {
+      if (/^(?:pkcs1_15|pss|PKCS1_v1_5|PKCS1_PSS)$/.test(s[2])) return { ruleId: 'rsa-sign', alg: 'RSA' };
+      if (s[2] === 'eddsa') return { ruleId: 'eddsa-sign', alg: 'Ed25519 or Ed448' };
+      return s[2] === 'DSS' ? { ruleId: 'ecdsa-sign', alg: 'ECDSA or DSA' } : null;
+    }
+    if (s[1] === 'Hash') return /^(?:MD5|SHA1?|MD4|MD2)$/.test(s[2]) ? { ruleId: 'weak-hash', alg: s[2].startsWith('SHA') ? 'SHA-1' : s[2], prim: 'hash', threat: 'classically-weak', rec: 'hash' } : null;
+    if (/^PKCS1_/.test(s[2])) return { ruleId: 'rsa-encrypt', alg: 'RSA', prim: 'encryption', hndl: true, rec: 'pke' };
+    const weak = { DES: 'DES', DES3: '3DES', ARC4: 'RC4', ARC2: 'RC2', Blowfish: 'Blowfish' }[s[2]];
+    return weak ? { ruleId: 'weak-cipher', alg: weak, prim: 'encryption', threat: 'classically-weak', rec: 'cipher' } : null;
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'weak-hash', langs: PY, hints: ['md5', 'sha1'],
+  // hashlib and pyca hashes by imported name, called or passed as a value ({"sha1": sha1}).
+  re: pyCall('md5|sha1|MD5|SHA1', '(?![\\w.\'"])(?!\\s*=(?!=))'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    const called = /^\s*\(/.test(ctx.text.slice(m.index + m[0].length, m.index + m[0].length + 5));
+    if (!q || !/^(?:hashlib\.(?:md5|sha1)|cryptography\.hazmat\.primitives\.hashes\.(?:MD5|SHA1))$/.test(q)) return null;
+    // HMAC does not depend on collision resistance.
+    if (onlyMentioned(m, ctx) || /hmac|digestmod|\(\)\.digest_size/i.test(ctx.lineText) || /\bhmac\.new\s*\([^)]*$/.test(ctx.text.slice(Math.max(0, m.index - 160), m.index))) return null;
+    const nonSec = /usedforsecurity\s*=\s*False/.test(callText(ctx.text, m.index));
+    return { alg: /md5/i.test(m[2]) ? 'MD5' : 'SHA-1', conf: nonSec ? 'low' : called ? 'high' : 'medium' };
+  },
+  prim: 'hash', threat: 'classically-weak', rec: 'hash', skipComments: true,
+});
+rule({
+  id: 'weak-hash', langs: PY, hints: ['hashlib'],
+  // An aliased import (`from hashlib import md5 as _md5`) and hashlib.file_digest(f, "md5").
+  re: /^[ \t]*from[ \t]+hashlib[ \t]+import[^\n]*?\b(md5|sha1)[ \t]+as[ \t]+(?!(?:md5|sha1)\b)|\bhashlib\.file_digest\s*\([^\n]*?['"](md5|sha1)['"]/m,
+  emit: (m) => ({ alg: (m[1] || m[2]) === 'md5' ? 'MD5' : 'SHA-1' }),
+  prim: 'hash', threat: 'classically-weak', rec: 'hash', conf: 'medium',
+});
+rule({
+  id: 'weak-cipher', langs: PY, hints: ['cryptography.hazmat'],
+  re: pyCall('TripleDES|ARC4|Blowfish|CAST5|IDEA|SEED|ECB', '(?![\\w.\'"])(?!\\s*=(?!=))'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !/^cryptography\.hazmat\.(?:primitives|decrepit)\.ciphers\./.test(q) || onlyMentioned(m, ctx)) return null;
+    if (m[2] === 'ECB') return { ruleId: 'ecb-mode', alg: 'AES-ECB', rec: 'ecb' };
+    return { alg: { TripleDES: '3DES', ARC4: 'RC4' }[m[2]] || m[2] };
+  },
+  prim: 'encryption', threat: 'classically-weak', rec: 'cipher', skipComments: true,
+});
+rule({
+  id: 'tls-legacy-protocol', langs: PY, hints: ['protocol_'], re: pyCall('PROTOCOL_(?:SSLv2|SSLv3|TLSv1_1|TLSv1)', '\\b'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    return q && /^ssl\./.test(q) ? { alg: m[2].replace('PROTOCOL_', '').replace('_1', '.1') } : null;
+  },
+  prim: 'protocol', threat: 'classically-weak', rec: 'tls-legacy',
+});
+rule({
+  id: 'nacl-classical', langs: PY, hints: ['nacl'], re: pyCall('SigningKey|VerifyKey|PrivateKey|PublicKey|Box|SealedBox', '(?:\\.generate)?\\s*\\('),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !/^nacl\./.test(q)) return null;
+    return /Signing|Verify/.test(m[2]) ? { ruleId: 'eddsa-sign', alg: 'Ed25519', prim: 'signature', rec: 'sig' } : { ruleId: 'ecdh-keyexchange', alg: 'X25519', prim: 'key-exchange', hndl: true, rec: 'kex' };
+  },
+  threat: 'shor-broken',
+});
+rule({
+  id: 'python-ecdsa', langs: PY, hints: ['ecdsa'], re: pyCall('SigningKey|VerifyingKey|ECDH', '(?:\\.(?:generate|from_\\w+))?\\s*\\('),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !/^ecdsa\./.test(q)) return null;
+    return m[2] === 'ECDH' ? { ruleId: 'ecdh-keyexchange', alg: 'ECDH', prim: 'key-exchange', hndl: true, rec: 'kex' } : { ruleId: 'ecdsa-sign', alg: 'ECDSA' };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'python-rsa', langs: PY, hints: ['rsa.', 'import rsa', 'from rsa'], re: pyCall('sign|verify|encrypt|decrypt|newkeys'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !/^rsa\.\w+$/.test(q)) return null;
+    if (m[2] === 'newkeys') return { ruleId: 'rsa-keygen', alg: rsaLabel(num(/newkeys\s*\(\s*(\d{3,5})/, ctx.after(80))), ...rsaUsage(ctx) };
+    return /crypt/.test(m[2]) ? { ruleId: 'rsa-encrypt', prim: 'encryption', hndl: true, rec: 'pke' } : { ruleId: 'rsa-sign' };
+  },
+  alg: 'RSA', prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'pyopenssl-keygen', langs: PY, hints: ['type_rsa', 'type_dsa'], re: pyCall('TYPE_RSA|TYPE_DSA', '\\b(?:\\s*,\\s*(\\d{3,5}))?'),
+  emit(m, ctx) {
+    const q = pyResolve(m, ctx);
+    if (!q || !/^OpenSSL\./.test(q) || !/generate_key\s*\([^)]*$/.test(ctx.text.slice(Math.max(0, m.index - 80), m.index))) return null;
+    return m[2] === 'TYPE_DSA' ? { ruleId: 'dsa-keygen', alg: 'DSA' } : { ruleId: 'rsa-keygen', alg: rsaLabel(Number(m[3]) || null), ...rsaUsage(ctx) };
+  },
+  prim: 'signature', threat: 'shor-broken', rec: 'sig',
+});
+rule({
+  id: 'jwk-keygen', langs: PY, hints: ['jwk.generate', 'generate_key(', 'algorithms.'],
+  // jwcrypto JWK.generate(kty="RSA"), authlib JsonWebKey.generate_key("RSA"), python-jose ALGORITHMS.RS256
+  re: new RegExp(`\\b(?:JWK\\.generate\\s*\\(\\s*kty\\s*=\\s*|JsonWebKey\\.generate_key\\s*\\(\\s*(?:kty\\s*=\\s*)?)['"](RSA|EC|OKP)['"]|\\bALGORITHMS\\.(${JWT_ALGS})\\b`),
+  emit: (m) => ({ ruleId: 'jwt-asymmetric', alg: m[2] ? jwtAlg(m[2]) : { RSA: 'RSA (JWK)', EC: 'ECDSA (JWK)', OKP: 'Ed25519 (JWK)' }[m[1]] }),
+  prim: 'signature', threat: 'shor-broken', rec: 'jwt',
 });
 
 // ===== Java / Kotlin =====

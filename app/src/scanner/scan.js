@@ -2,7 +2,7 @@
 import { RULES, PQ_RULES, rulesFor } from './rules.js';
 import { recommendation, RECS } from './recommendations.js';
 import { detectLanguage, classifyContext, skipReason, extOf, KEYSTORE_EXT, CERT_BINARY_EXT, DEFAULT_MAX_FILE_BYTES } from './files.js';
-import { identifyPem, PEM_RE } from './pem.js';
+import { identifyPem, hasPemBody, PEM_RE } from './pem.js';
 import { LineIndex, makeSnippet, isCommentLine, stableHash, blockCommentRanges, inRanges } from './util.js';
 import { deriveSeverity, summarize } from './score.js';
 
@@ -54,6 +54,7 @@ function scanPem(file, idx, out, pqOut) {
   let m;
   while ((m = PEM_RE.exec(file.content))) {
     const type = m[1];
+    if (!hasPemBody(m[2])) continue; // header and footer strings in code, no key between them
     const line = idx.lineOf(m.index);
     const info = identifyPem(type, m[2]);
     const snippet = `-----BEGIN ${type}----- [${info.kind === 'certificate' ? 'certificate body' : 'key body'} redacted]`;
@@ -115,7 +116,7 @@ function scanOne(file) {
   if (out.length || pqOut.length) {
     PEM_RE.lastIndex = 0;
     let pm;
-    while ((pm = PEM_RE.exec(content))) pemRanges.push([pm.index, pm.index + pm[0].length]);
+    while ((pm = PEM_RE.exec(content))) if (hasPemBody(pm[2])) pemRanges.push([pm.index, pm.index + pm[0].length]);
   }
   const inPem = (i) => pemRanges.some(([a, b]) => i >= a && i < b);
 
@@ -159,6 +160,7 @@ function scanOne(file) {
         results = [{}];
       }
       const comment = isCommentLine(lineText, lang) || inBlock(matchStart);
+      if (comment && r.skipComments) continue; // rules that match a bare name, not a call
       for (const res of results) {
         if (!res) continue;
         const raw = {

@@ -287,5 +287,21 @@ export function identifyPem(type, body) {
   return out;
 }
 
-/** Regex for PEM blocks. Group 1 = type, group 2 = body. */
-export const PEM_RE = /-----BEGIN ([A-Z0-9 .]+)-----([\s\S]*?)-----END \1-----/g;
+/**
+ * True when there is key data between the BEGIN and END lines. Code that builds or strips PEM text
+ * (`'-----BEGIN PRIVATE KEY-----' + der + '-----END ...'`) and placeholders such as `...` have none.
+ * Data is one long base64 run, a body that is nothing but base64 and line breaks, or short string
+ * pieces that decode to a DER structure.
+ */
+export function hasPemBody(body) {
+  if (/[A-Za-z0-9+/=]{40}/.test(body)) return true;
+  if (/^[A-Za-z0-9+/=\s\\]*$/.test(body)) return body.replace(/\\[nr]|\s/g, '').length >= 24;
+  const der = b64decode(body);
+  const root = der && tlv(der, 0);
+  if (!root || root.tag !== 0x30 || root.len < 32) return false;
+  const first = tlv(der, root.start);
+  return !!first && (first.tag === 0x02 || first.tag === 0x30);
+}
+
+/** Regex for PEM blocks. Group 1 = type, group 2 = body. A body never spans another BEGIN line. */
+export const PEM_RE = /-----BEGIN ([A-Z0-9 .]+)-----((?:[^-]|-(?!----BEGIN ))*?)-----END \1-----/g;
