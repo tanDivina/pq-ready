@@ -64,6 +64,8 @@ export function extOf(path) {
   return i > 0 ? b.slice(i + 1) : '';
 }
 
+const TEMPLATE_SUFFIX = /\.(?:dist|default|sample|example|template|tmpl|tpl|j2|erb|in|orig)$/i;
+
 /** Returns the scanner language for a path, or 'text' when unknown. */
 export function detectLanguage(path) {
   const b = basename(path);
@@ -73,7 +75,9 @@ export function detectLanguage(path) {
   if (/^(nginx|httpd|apache2?|ssl|default)[\w.-]*\.conf$/.test(b) || /sites-(available|enabled)\//.test(path)) return 'config';
   if (/^id_(rsa|dsa|ecdsa|ed25519)(\.pub)?$/.test(b)) return 'pem';
   const ext = extOf(path);
-  return EXT_LANG[ext] || 'text';
+  if (EXT_LANG[ext]) return EXT_LANG[ext];
+  // openssl.cnf.dist, nginx.conf.j2: the language is that of the name without the suffix.
+  return TEMPLATE_SUFFIX.test(b) ? detectLanguage(path.replace(TEMPLATE_SUFFIX, '')) : 'text';
 }
 
 const VENDOR_RE = /(^|\/)(node_modules|vendor|third[_-]party|external|bower_components|\.venv|venv|site-packages|Pods|Carthage|deps|_vendor|jspm_packages)\//i;
