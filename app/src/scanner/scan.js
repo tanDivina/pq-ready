@@ -310,4 +310,4 @@ export function scanFiles(files, opts = {}) {
   };
 }
 
-export const RULES_VERSION = '2026.12.10';
+export const RULES_VERSION = '2026.12.21';
