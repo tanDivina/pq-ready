@@ -48,11 +48,16 @@ export class LineIndex {
 const SECRET_ASSIGN = /((?:secret|passw(?:or)?d|passphrase|token|api[_-]?key|private[_-]?key|client[_-]?secret)["']?\s*[:=]\s*)(["']?)[^\s"',;)]{4,}\2/gi;
 const LONG_B64 = /[A-Za-z0-9+/]{40,}={0,2}/g;
 
+// A key split over short string literals: hide the pieces between BEGIN and END (or end of line).
+const PEM_TAIL = /-----BEGIN [A-Z0-9 .]+-----.*?(?:-----END |$)/g;
+const KEY_PIECE = /(["'`])[A-Za-z0-9+/=]{8,}(?=(?:\\[nr])*["'`])/g;
+
 /** Remove anything that could be key material or a credential from a snippet. */
 export function redact(s) {
   return s
     .replace(SECRET_ASSIGN, (_m, pre, q) => `${pre}${q}[redacted]${q}`)
-    .replace(LONG_B64, (m) => (/^[A-Za-z]+$/.test(m) ? m : '[redacted]'));
+    .replace(LONG_B64, (m) => (/^[A-Za-z]+$/.test(m) ? m : '[redacted]'))
+    .replace(PEM_TAIL, (m) => m.replace(KEY_PIECE, '$1[redacted]'));
 }
 
 /** Trim a line to at most `max` chars, keeping the region around `col` visible. */

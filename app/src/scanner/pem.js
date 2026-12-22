@@ -296,6 +296,9 @@ export function identifyPem(type, body) {
 export function hasPemBody(body) {
   if (/[A-Za-z0-9+/=]{40}/.test(body)) return true;
   if (/^[A-Za-z0-9+/=\s\\]*$/.test(body)) return body.replace(/\\[nr]|\s/g, '').length >= 24;
+  let quoted = 0; // a key split over short string literals
+  for (const q of body.matchAll(/["'`]([A-Za-z0-9+/=]{8,})(?:\\[nr])*(?=["'`])/g)) quoted += q[1].length;
+  if (quoted >= 48) return true;
   const der = b64decode(body);
   const root = der && tlv(der, 0);
   if (!root || root.tag !== 0x30 || root.len < 32) return false;

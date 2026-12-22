@@ -122,6 +122,7 @@ function scanOne(file) {
 
   const { rules, pq } = cachedRules(lang);
   const fallbacks = [];
+  const names = new Set(); // findings from a bare algorithm name: these never hide a fallback
   for (const r of rules) {
     if (!hintHit(lower, r.hints)) continue;
     if (r.guard && !r.guard(content)) continue;
@@ -179,6 +180,7 @@ function scanOne(file) {
           comment,
         };
         if (!raw.alg) continue;
+        if (r.nameOnly) names.add(raw);
         (r.fallback ? fallbacks : out).push(raw);
       }
     }
@@ -187,7 +189,7 @@ function scanOne(file) {
   // Fallback rules (imports, generic library markers) only fire when nothing more specific
   // found the same algorithm family in this file.
   if (fallbacks.length) {
-    const fams = new Set(out.map((o) => family(o.alg)));
+    const fams = new Set(out.filter((o) => !names.has(o)).map((o) => family(o.alg)));
     for (const fb of fallbacks) if (!fams.has(family(fb.alg))) out.push(fb);
   }
 

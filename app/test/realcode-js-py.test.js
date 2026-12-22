@@ -28,8 +28,8 @@ const CASES = [
   ['HMAC names', 'src/a.js', "const ALGS = ['HS256', 'HS384', 'HS512'];\n", []],
 
   // SSH algorithm names
-  ['SSH lists never go above high', 'src/a.js', "conn.connect({ algorithms: { kex: ['ecdh-sha2-nistp256', 'diffie-hellman-group14-sha256'], serverHostKey: ['ssh-rsa', 'ssh-ed25519'] } });\n",
-    ['1 ssh-algorithm-name RSA (SSH) medium', '1 ssh-algorithm-name Ed25519 (SSH) medium', '1 ssh-kex-name ECDH (SSH) high', '1 ssh-kex-name DH (SSH) high']],
+  ['SSH lists never go above medium', 'src/a.js', "conn.connect({ algorithms: { kex: ['ecdh-sha2-nistp256', 'diffie-hellman-group14-sha256'], serverHostKey: ['ssh-rsa', 'ssh-ed25519'] } });\n",
+    ['1 ssh-algorithm-name RSA (SSH) medium', '1 ssh-algorithm-name Ed25519 (SSH) medium', '1 ssh-kex-name ECDH (SSH) medium', '1 ssh-kex-name DH (SSH) medium']],
   ['SSH kex list with a PQ hybrid', 'app/a.py', 'KEX = ("mlkem768x25519-sha256", "curve25519-sha256")\n', []],
   ['SSH algorithms that are switched off', 'app/a.py', 'c.connect(h, disabled_algorithms={"pubkeys": ["ssh-rsa"], "kex": ["diffie-hellman-group14-sha256"]})\n', []],
   ['ssh2 remove list', 'src/a.js', "const algorithms = { serverHostKey: { remove: ['ssh-rsa'] } };\n", []],

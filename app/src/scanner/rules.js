@@ -423,7 +423,7 @@ function enclosingList(text, i) {
 // JWT algorithm names in lists, tables, comparisons and return values. Only a string that is exactly
 // the name counts, so prose and error messages never match. This is a name, not a call: medium at most.
 rule({
-  id: 'jwt-asymmetric', langs: [...JS, ...PY], hints: ['rs256', 'rs384', 'rs512', 'ps256', 'ps384', 'ps512', 'es256', 'es384', 'es512', 'eddsa'],
+  nameOnly: true, id: 'jwt-asymmetric', langs: [...JS, ...PY], hints: ['rs256', 'rs384', 'rs512', 'ps256', 'ps384', 'ps512', 'es256', 'es384', 'es512', 'eddsa'],
   re: new RegExp(`['"\`](${JWT_ALGS})(?=['"\`])`),
   emit(m, ctx) {
     const before = ctx.text.slice(Math.max(0, m.index - 80), m.index);
@@ -444,12 +444,12 @@ const SSH_NAMES = [
   ['ssh-dss(?:-cert-v01@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'DSA (SSH)' }],
   ['(?:sk-)?ecdsa-sha2-nistp(?:256|384|521)(?:-cert-v01)?(?:@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'ECDSA (SSH)' }],
   ['(?:sk-)?ssh-ed25519(?:-cert-v01)?(?:@openssh\\.com)?', { ruleId: 'ssh-algorithm-name', alg: 'Ed25519 (SSH)' }],
-  ['diffie-hellman-group(?:-exchange|\\d+)-sha(?:1|256|512)', { ruleId: 'ssh-kex-name', alg: 'DH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh', maxSeverity: 'high' }],
-  ['ecdh-sha2-nistp(?:256|384|521)|curve25519-sha256(?:@libssh\\.org)?', { ruleId: 'ssh-kex-name', alg: 'ECDH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh', maxSeverity: 'high' }],
+  ['diffie-hellman-group(?:-exchange|\\d+)-sha(?:1|256|512)', { ruleId: 'ssh-kex-name', alg: 'DH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh' }],
+  ['ecdh-sha2-nistp(?:256|384|521)|curve25519-sha256(?:@libssh\\.org)?', { ruleId: 'ssh-kex-name', alg: 'ECDH (SSH)', prim: 'key-exchange', hndl: true, rec: 'ssh' }],
   ['3des-cbc', { ruleId: 'weak-cipher', alg: '3DES (SSH)', prim: 'encryption', threat: 'classically-weak', rec: 'cipher' }],
 ];
 rule({
-  id: 'ssh-algorithm-name', langs: [...JS, ...PY], hints: ['ssh-', '-sha2-', 'diffie-hellman-group', 'curve25519-sha256', '3des-cbc'],
+  nameOnly: true, id: 'ssh-algorithm-name', langs: [...JS, ...PY], hints: ['ssh-', '-sha2-', 'diffie-hellman-group', 'curve25519-sha256', '3des-cbc'],
   re: new RegExp(`['"\`](${SSH_NAMES.map(([s]) => s).join('|')})(?=['"\`])`),
   emit(m, ctx) {
     const [source, result] = SSH_NAMES.find(([s]) => new RegExp(`^(?:${s})$`).test(m[1]));
@@ -465,7 +465,7 @@ rule({
 });
 // XML signature algorithm URIs (xml-crypto, node-saml, signxml).
 rule({
-  id: 'xmldsig-algorithm', langs: [...JS, ...PY], hints: ['xmldsig'],
+  nameOnly: true, id: 'xmldsig-algorithm', langs: [...JS, ...PY], hints: ['xmldsig'],
   re: /['"`]http:\/\/www\.w3\.org\/\d{4}\/\d{2}\/xmldsig(?:-more)?#(?:(rsa|dsa|ecdsa)-(?:sha\d+|md5)|(sha1))['"`]/,
   emit: (m) => (m[2] ? { ruleId: 'weak-hash', alg: 'SHA-1', prim: 'hash', threat: 'classically-weak', rec: 'hash' } : { alg: `${m[1].toUpperCase()} (XML signature)` }),
   prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium', maxSeverity: 'medium', skipComments: true,
@@ -519,7 +519,7 @@ rule({
   prim: 'signature', threat: 'shor-broken', rec: 'sig', conf: 'medium',
 });
 rule({
-  id: 'rsa-sign', langs: JS, hints: ['rsa-sha', 'withrsa', 'withecdsa', 'withdsa'],
+  nameOnly: true, id: 'rsa-sign', langs: JS, hints: ['rsa-sha', 'withrsa', 'withecdsa', 'withdsa'],
   // OpenSSL digest names and jsrsasign names held in constants, tables and options.
   re: /(?<!create(?:Sign|Verify)\s*\(\s*)['"`](?:RSA-SHA(?:1|224|256|384|512)|SHA(?:1|224|256|384|512)with(RSA|ECDSA|DSA)(?:andMGF1)?)['"`]/,
   emit: (m) => ({ ruleId: `${(m[1] || 'RSA').toLowerCase()}-sign`, alg: m[1] || 'RSA' }),
@@ -724,7 +724,7 @@ rule({
 // `from cryptography.hazmat.primitives.asymmetric.ec import ECDSA`, `... import padding as asym_padding`
 // and `import hashlib as hl` all give a local name for a library name. A call only counts when its
 // first segment was imported, so a local function with the same name is never reported.
-const PY_IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+(\([^)]*\)|(?:[^\n\\#;]|\\\r?\n)+)|import[ \t]+([\w., \t]+))/gm;
+const PY_IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+(\([^)]{0,4000}\)|(?:[^\n\\#;]|\\\r?\n)+)|import[ \t]+([\w., \t]+))/gm;
 let pyMemo = { text: null };
 function pyImports(text) {
   if (pyMemo.text === text) return pyMemo;
@@ -898,7 +898,7 @@ rule({
 rule({
   id: 'weak-hash', langs: PY, hints: ['hashlib'],
   // An aliased import (`from hashlib import md5 as _md5`) and hashlib.file_digest(f, "md5").
-  re: /^[ \t]*from[ \t]+hashlib[ \t]+import[^\n]*?\b(md5|sha1)[ \t]+as[ \t]+(?!(?:md5|sha1)\b)|\bhashlib\.file_digest\s*\([^\n]*?['"](md5|sha1)['"]/m,
+  re: /^[ \t]*from[ \t]+hashlib[ \t]+import[^\n]*?\b(md5|sha1)[ \t]+as[ \t]+(?!(?:md5|sha1)\b)|\bhashlib\.file_digest\s*\([^\n]{0,300}?['"](md5|sha1)['"]/m,
   emit: (m) => ({ alg: (m[1] || m[2]) === 'md5' ? 'MD5' : 'SHA-1' }),
   prim: 'hash', threat: 'classically-weak', rec: 'hash', conf: 'medium',
 });
@@ -1105,7 +1105,7 @@ rule({
 });
 rule({
   id: 'tls-legacy-protocol', langs: JVM, hints: ['tlsversion.', 'setprotocols'],
-  re: /\bTlsVersion\.(SSL_3_0|TLS_1_0|TLS_1_1)\b|\bsetProtocols\s*\([^)\n]*"(SSLv3|TLSv1|TLSv1\.1)"/,
+  re: /\bTlsVersion\.(SSL_3_0|TLS_1_0|TLS_1_1)\b|\bsetProtocols\s*\([^)\n]{0,300}"(SSLv3|TLSv1|TLSv1\.1)"/,
   emit: (m, ctx) => (m[1] && isNameCheck(ctx, m) ? null : { alg: m[2] || { SSL_3_0: 'SSLv3', TLS_1_0: 'TLSv1', TLS_1_1: 'TLSv1.1' }[m[1]] }),
   prim: 'protocol', threat: 'classically-weak', rec: 'tls-legacy',
 });
@@ -1265,7 +1265,7 @@ rule({
   prim: 'signature', threat: 'shor-broken', rec: 'cert',
 });
 rule({
-  id: 'weak-hash', langs: GO, hints: ['crypto.md5', 'crypto.sha1', 'x/crypto/md4'], re: /\bcrypto\.(MD5|SHA1)\.New\s*\(|(?:Sign|Verify)\w*\s*\([^\n]{0,200}\bcrypto\.(MD5|SHA1)\s*[,)]|\b(md4)\.New\b/,
+  id: 'weak-hash', langs: GO, hints: ['crypto.md5', 'crypto.sha1', 'x/crypto/md4'], re: /\bcrypto\.(MD5|SHA1)\.New\s*\(|(?:Sign|Verify)\w{0,40}\s*\([^\n]{0,200}\bcrypto\.(MD5|SHA1)\s*[,)]|\b(md4)\.New\b/,
   emit: (m) => ({ alg: m[3] ? 'MD4' : (m[1] || m[2]) === 'MD5' ? 'MD5' : 'SHA-1' }),
   prim: 'hash', threat: 'classically-weak', rec: 'hash',
 });
