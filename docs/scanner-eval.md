@@ -65,7 +65,7 @@ key in `test/forge-end-to-end_helper.js` line 65 (low). The code did not change,
 ### Demo repo and tests
 
 harbor-pay gives the same result with both versions: 41 findings, 40 of 40 required rows, score
-32/100, and the pull request takes the score of its changed files from 93 to 68. The test suite now has 310 passing tests.
+32/100, and the pull request takes the score of its changed files from 93 to 68. The test suite now has 316 passing tests.
 
 # Demo repo (harbor-pay)
 
