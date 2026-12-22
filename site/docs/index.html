@@ -160,6 +160,17 @@ score  = round(base + (100 - base) * bonus)</code></pre>
   <tr><td>Repositories</td><td>Bitbucket Cloud only.</td></tr>
 </table>
 <p>Skipped by design: binary files, lockfiles, minified bundles, source maps, TypeScript declaration files and <code>.git/</code>. Markdown and plain text files are only checked for embedded keys and certificates.</p>
+<h3 id="accuracy">Accuracy</h3>
+<p>The scanner still misses about half of the cryptography in real code. We tested rules version 2026.12.21 on 23 open-source projects that were not used to tune the rules:</p>
+<table>
+  <tr><th>Measure</th><th>Result</th></tr>
+  <tr><td>Labelled uses found</td><td>146 of 281 (52%)</td></tr>
+  <tr><td>Actual calls found</td><td>111 of 188</td></tr>
+  <tr><td>Lists of algorithm names found</td><td>14 of 69</td></tr>
+  <tr><td>Key material found</td><td>21 of 24</td></tr>
+  <tr><td>Scored findings that were correct</td><td>163 of 166, with 18 ambiguous findings left out (88.6% if those count as wrong)</td></tr>
+</table>
+<p>An AI agent made the labels, with no independent second labeller. The projects were picked because they use cryptography, so false alarms on ordinary repositories are not measured. A scan is a starting inventory, not proof that a repository is clean. The method is in <a href="https://github.com/tanDivina/pq-ready/blob/main/docs/scanner-eval.md">the scanner evaluation</a>.</p>
 <p>Questions that are not answered here? See <a href="/support/">support</a>.</p>
 </main>
 <footer>

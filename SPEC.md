@@ -99,6 +99,11 @@ Scanner (app/src/scanner), added Dec 10. All changes are additive; every contrac
   issues carry labels `pq-repo-<ws>-<slug>`, the plan item key and `pq-epic-wave-N`; plain Forge variable
   `PQ_DEMO_REPO`. The listFindings action input is `codeContext`, not `context`.
 
+## Contract notes (scanner rules 2026.12.21)
+- No contract field changed. `meta.rulesVersion` is `2026.12.21`. Finding counts and scores can differ from
+  scans made with rules 2026.12.10, so rescan before comparing two scans.
+- Accuracy on real code, method and limits: docs/scanner-eval.md.
+
 ## Contract notes (fix agent, Dec 10 late)
 - Storage limits: every write goes through a 240 KiB check (`KVS_MAX_BYTES` in app/src/rovo/forge.js);
   `memoryBackend` rejects bigger values so tests fail where Forge would.

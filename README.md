@@ -88,6 +88,18 @@ The readiness score formula and its weights are in `app/src/scanner/README.md`, 
 shows the formula with each scan's numbers. The weights are a product choice, not a published
 standard.
 
+## How accurate it is
+
+The scanner still misses about half of the crypto in real code. On 23 open-source projects that were
+not used to tune the rules, rules 2026.12.21 found 146 of 281 labelled uses (52%). What it reports is
+usually right: 163 of 166 scored findings were correct, with 18 ambiguous findings left out. Treat a
+scan as a starting inventory, not as proof that a repo is clean.
+
+The labels were made by an AI agent without an independent second labeller, and the projects were
+picked because they use crypto, so false alarms on ordinary repos are not measured. On harbor-pay, the
+demo repo we wrote ourselves, it finds 40 of 40 planted uses; that is a regression check, not evidence
+of accuracy. Method, table and limits: `docs/scanner-eval.md`.
+
 ## Status
 
 Deployed to production on Atlassian Forge and installable from the Atlassian installation link on

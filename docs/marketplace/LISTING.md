@@ -139,12 +139,15 @@ issues it created are kept in Forge storage on your site. A Jira admin can delet
 from PQ Ready settings.
 
 **How accurate it is.** 40 of 40 planted issues found, 0 of 10 traps flagged on a test repo we wrote
-ourselves: a regression gate, not an industry benchmark. A hand-labelled run on real open-source
-repositories is the next check.
+ourselves: a regression gate, not an industry benchmark. On 23 real open-source projects that were not
+used to tune the rules, it found 146 of 281 labelled uses, so it still misses about half. Of the
+findings that could be scored, 163 of 166 were correct (18 ambiguous ones left out). An AI agent made
+the labels, with no independent second labeller. Treat a scan as a starting inventory, not as proof
+that a repository is clean.
 
 **Free.** PQ Ready is free. Source code: https://github.com/tanDivina/pq-ready
 
-[Word count of this long form: 723 words.]
+[Word count of this long form: 781 words.]
 
 ## Categories and keywords
 

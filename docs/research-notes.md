@@ -269,7 +269,7 @@ Listing files and reading content:
 
 - `app.runtime.name` accepts `nodejs26.x` (now "recommended"), `nodejs24.x`, `nodejs22.x`. Node 20 is EOL
   (Apr 30 2026). Optional `architecture: arm64`. https://developer.atlassian.com/platform/forge/manifest-reference/#runtimev2
-  We stay on `nodejs22.x` per SPEC (matches local Node 22 and the 101 passing tests); moving to 24/26 is a
+  We stay on `nodejs22.x` per SPEC (matches local Node 22 and the test suite); moving to 24/26 is a
   one-line change with no major version bump.
 - "You can import any built-in, local, or third-party Node modules" (so `node:zlib` is fine). Do not keep
   customer data in global state between invocations.

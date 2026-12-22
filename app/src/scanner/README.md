@@ -18,7 +18,7 @@ const { added, removed } = diffFindings(baseScan.findings, headScan.findings);
 | --- | --- |
 | `index.js` | Public API and the `Finding` JSDoc type |
 | `scan.js` | Scan loop: triage, rules, PEM parsing, dedupe, findings |
-| `rules.js` | Detection rules (99 patterns, 54 rule groups) and 13 post-quantum signal rules |
+| `rules.js` | Detection rules (168 patterns, 82 rule groups) and 13 post-quantum signal rules |
 | `pem.js` | PEM, DER and OpenSSH parsing: reads algorithm OIDs, RSA modulus size and curve, never key bodies |
 | `files.js` | Language detection, context classification, skip rules |
 | `score.js` | Severity, summary, readiness score |
@@ -30,18 +30,21 @@ const { added, removed } = diffFindings(baseScan.findings, headScan.findings);
 ## What it detects
 
 Rules are code-shaped (a call, a constructor, a config directive, a manifest entry), scoped to the
-languages where that shape exists. A bare word such as "RSA" in prose, a string or an identifier
-never fires. Every rule has a cheap substring prefilter, so files that cannot match cost one
+languages where that shape exists. A bare word such as "RSA" in prose or an identifier never fires.
+A quoted string only counts when it is an exact algorithm name in a place where code uses one, as
+described below. Every rule has a cheap substring prefilter, so files that cannot match cost one
 `includes()` per rule.
 
 - **JavaScript / TypeScript:** Node `crypto` (`generateKeyPair(Sync)` for rsa, rsa-pss, ec, dsa, dh, ed25519, x25519; `createECDH`, `createDiffieHellman`, `publicEncrypt`, `createSign`, `createHash`, `createCipheriv`), WebCrypto (RSA-OAEP, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA, ECDH, Ed25519, X25519, only in files that use `subtle`), jsonwebtoken / jose algorithms (RS*, PS*, ES*, EdDSA), node-forge, node-rsa, JSEncrypt, elliptic, tweetnacl, @noble/curves, libsodium, jsrsasign, CryptoJS, promisified `generateKeyPair`, one-shot `crypto.sign` / `crypto.hash`, XML signature URIs, TLS `minVersion`, `ecdhCurve`, `ciphers`.
 - **Python:** `cryptography` (rsa, ec, dsa, dh, X25519/Ed25519, OAEP, PKCS1v15, PSS, ECDSA, ECDH, MD5/SHA1, TripleDES, ECB), PyCryptodome (RSA, ECC, DSA, PKCS1_OAEP, pkcs1_15, DSS, DES/DES3/ARC4/Blowfish, AES.MODE_ECB), python-rsa, paramiko keys, `hashlib` (with `usedforsecurity=False` lowering confidence), PyJWT algorithms, `ssl.PROTOCOL_*`, `set_ecdh_curve`, PyNaCl, python-ecdsa, pyOpenSSL, jwcrypto / authlib JWK generation. Names are resolved through the imports of the file, so `from cryptography...ec import ECDSA` and `import padding as asym_padding` count, and a local function with the same name does not.
 - **Algorithm names in JavaScript and Python:** a quoted string that is exactly a JWT algorithm (`'RS256'`) or an SSH algorithm (`"ssh-rsa"`, `"ecdh-sha2-nistp256"`) in a list, table, comparison or return value. One finding per list and algorithm type, medium confidence, medium severity at most (SSH key exchange: high at most). Never from comments, docstrings, prose, test titles, TypeScript union types or `disabled_algorithms`.
-- **Java / Kotlin:** `KeyPairGenerator`, `Signature`, `KeyAgreement`, `Cipher` (RSA, ECIES, DES, DESede, bare "AES" which defaults to ECB), `MessageDigest`, `KeyFactory`, `SSLContext`, `setEnabledProtocols`, BouncyCastle generators, JJWT / Nimbus / auth0 JWT algorithms. Key size from `initialize(n)`, curve from `ECGenParameterSpec`.
-- **Go:** `crypto/rsa`, `crypto/ecdsa`, `crypto/ecdh`, `crypto/ed25519`, `crypto/dsa`, `curve25519`, `md5`/`sha1`, `des`/`rc4`, `tls.Config` `MinVersion`, `CurvePreferences` without `X25519MLKEM768` (Go 1.24+ enables it by default only when the list is empty), `TLS_RSA_WITH_*` suites, golang-jwt signing methods.
+- **Java / Kotlin:** `KeyPairGenerator`, `Signature`, `KeyAgreement`, `Cipher` (RSA, ECIES, DES, DESede, bare "AES" which defaults to ECB), `MessageDigest`, `KeyFactory`, `SSLContext`, `setEnabledProtocols`, BouncyCastle generators and lightweight API (engines, signers, agreements, digests), `KeyGenerator` / `SecretKeyFactory` with DES, RC2, RC4, Blowfish or old PBE names, HMAC with MD5 or SHA-1, `DigestUtils`, Guava `Hashing.md5()` / `sha1()`, `TlsVersion` and `setProtocols` legacy values, JJWT / Nimbus / jose4j / auth0 JWT and JWE algorithms. Key size from `initialize(n)`, curve from `ECGenParameterSpec`. `getInstance(NAME)` is followed to a string constant in the same file.
+- **Go:** `crypto/rsa`, `crypto/ecdsa`, `crypto/ecdh`, `crypto/ed25519`, `crypto/dsa`, `curve25519`, `md5`/`sha1`, `des`/`rc4`, `tls.Config` `MinVersion`, `CurvePreferences` without `X25519MLKEM768` (Go 1.24+ enables it by default only when the list is empty), `TLS_RSA_WITH_*` suites, `x509` key parsers for one algorithm (`ParsePKCS1PrivateKey`, `ParseECPrivateKey`) and `SignatureAlgorithm` values, `rsa.OAEPOptions` / `rsa.PSSOptions`, NaCl `box`, `md4`, golang-jwt signing methods, go-jose and jwx algorithms.
 - **C# / .NET:** `RSA.Create`, `RSACryptoServiceProvider`, `ECDsa`, `ECDiffieHellman`, `DSA`, MD5/SHA1, TripleDES/DES/RC2, `CipherMode.ECB`, `SslProtocols`/`SecurityProtocolType` legacy values, `SecurityAlgorithms.*Sha*`.
-- **Ruby, PHP, Rust, C/C++ (OpenSSL API), Swift (CryptoKit, Security):** key generation, encryption, signatures, weak hashes and ciphers, legacy TLS methods, `SSL_CTX_set1_groups_list` without a hybrid group.
-- **Config and infrastructure:** nginx and Apache (`ssl_protocols`, `SSLProtocol` with `all`/`-` handling, `ssl_ciphers` parsed suite by suite for static RSA key transport and weak ciphers, `ssl_ecdh_curve`, `SSLOpenSSLConfCmd Groups`, servers that never set groups), `openssl.cnf` (`MinProtocol`, `Groups`, `default_bits`, `default_md`), Spring `server.ssl.*`, sshd (`KexAlgorithms` without `mlkem768x25519-sha256` or `sntrup761x25519-sha512`, SHA-1 key exchange, `+ssh-rsa`, host keys), Terraform and CloudFormation (`aws_kms_key` RSA/ECC key specs with key usage, ELB `ssl_policy` without a `-PQ-` policy, CloudFront and Azure minimum TLS, `tls_private_key`), cert-manager `privateKey.algorithm`.
+- **Ruby:** `OpenSSL::PKey` (new, generate, `generate_key`, `public_encrypt`, `sign_pss`, `dh_compute_key` and similar methods), the `ed25519` gem, `Digest` and `OpenSSL::HMAC` with MD5 or SHA-1, `OpenSSL::Cipher`, `ciphers` lists, `ssl_version` and `min_version`.
+- **PHP:** `openssl_*` functions, sodium (`sodium_crypto_sign`, `_box`, `_kx`, `_scalarmult`), phpseclib, firebase/php-jwt `Key`, `md5` / `sha1` / `hash*`, `OPENSSL_ALGO_*`, curl and stream legacy TLS constants.
+- **Rust, C/C++ (OpenSSL API), Swift (CryptoKit, Security):** key generation, encryption, signatures, weak hashes and ciphers, legacy TLS methods, `SSL_CTX_set1_groups_list` without a hybrid group.
+- **Config and infrastructure:** nginx and Apache (`ssl_protocols`, `SSLProtocol` with `all`/`-` handling, `ssl_ciphers` parsed suite by suite for static RSA key transport and weak ciphers, `ssl_ecdh_curve`, `SSLOpenSSLConfCmd Groups`, servers that never set groups), `openssl.cnf` (`MinProtocol`, `Groups`, `default_bits`, `default_md`), Spring `server.ssl.*`, sshd (`KexAlgorithms` without `mlkem768x25519-sha256` or `sntrup761x25519-sha512`, SHA-1 key exchange, `+ssh-rsa`, host keys), Terraform and CloudFormation (`aws_kms_key` RSA/ECC key specs with key usage, ELB `ssl_policy` without a `-PQ-` policy, CloudFront and Azure minimum TLS, `tls_private_key`), AWS ACM and Google Cloud KMS key algorithms, minimum TLS version settings of PostgreSQL, Dovecot, Envoy, Traefik and Kubernetes, cert-manager `privateKey.algorithm`.
 - **Key material:** PEM blocks of every common type (PKCS#1, PKCS#8, SEC1, SPKI, X.509 certificates and CSRs, DH parameters, OpenSSH private keys, encrypted keys). The algorithm, RSA size and curve are read from the DER structure. Certificates signed with SHA-1 or MD5 get an extra finding. SSH public keys in `authorized_keys`, `known_hosts` or any config. Binary keystores (`.p12`, `.pfx`, `.jks`, `.p8`, ...) are flagged by path as key material; binary `.der` / `.cer` files are inventoried as certificates. A header string without key data (code that adds or strips PEM armor, templates, `...` placeholders) is not a key and is not reported. A committed post-quantum private key (ML-DSA, ML-KEM, SLH-DSA) is reported as a leaked secret (`threat: classically-weak`), never as a PQ win.
 - **Shell and CI:** `openssl genrsa`, `req -newkey`, `ecparam`, `genpkey`, `dhparam`, weak `-md5`/`-sha1`/`-des` flags, `ssh-keygen -t`.
 - **Manifests:** package.json, requirements*.txt, pyproject, Cargo.toml entries for classical-only or unmaintained libraries (node-rsa, jsrsasign, elliptic, jsencrypt, node-forge, crypto-js, pycrypto, python-rsa, python-ecdsa, rsa/p256/k256/dalek crates).
@@ -154,6 +157,10 @@ an existing line shows up as one added finding.
 
 ## Limits
 
+- It misses about half of the crypto in real code. On a held-out set of 23 open-source projects,
+  rules 2026.12.21 found 146 of 281 labelled uses, and 163 of 166 scored findings were correct.
+  Lists of algorithm names are the weakest part (14 of 69). A clean scan is not proof that a repo has
+  no quantum-vulnerable crypto. Method and caveats: `docs/scanner-eval.md`.
 - Static, line-oriented patterns. Calls split across many lines, keys passed through variables
   defined in other files, and algorithm names built at runtime are not resolved.
 - RSA key usage (encryption or signing) is inferred from the same file; EC usage likewise.
