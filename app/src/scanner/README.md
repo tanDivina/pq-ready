@@ -180,6 +180,13 @@ test time).
 - Static RSA key transport is only reported for full suite names (`AES256-SHA`,
   `TLS_RSA_WITH_...`, `kRSA`), never for OpenSSL aliases such as `AESGCM` or `AES256`, which also
   expand to ECDHE suites.
+- In Go and Java, suite names in lookup tables, constant or enum definitions, comparisons and
+  exclusion lists (`setExcludeCipherSuites`, `disabledCiphers`) are not reported. A Go package path
+  counts as crypto use only in an import, not as a string elsewhere.
+- Java `getInstance(NAME)` is resolved only when `NAME` is a `final String` or `val` literal in the
+  same file. Algorithms held in other variables are not reported.
+- A template or default suffix (`.dist`, `.default`, `.example`, `.j2`, `.erb`, ...) is dropped
+  before the language is chosen, so `openssl.cnf.dist` is scanned as `openssl.cnf`.
 - Whether an RSA or EC key is used for encryption or key exchange comes from algorithm-specific
   calls anywhere in the file (OAEP, `publicEncrypt`, `Cipher.getInstance("RSA/...")`, ECDH,
   `KeyAgreement`) or call-shaped hints within 600 characters of the key. Symmetric calls such as
