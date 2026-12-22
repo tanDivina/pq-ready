@@ -263,7 +263,7 @@ require Jira admin permission (checked with `/rest/api/3/mypermissions`).
 ## Decisions (settled Dec 19 2026)
 
 1. **Marketplace app ID:** the listing uses the copy "PQ Ready Marketplace"
-   (`f154ac13-806e-4511-8f6e-1664fb5ff34d`, folder `~/Projects/pq-ready-marketplace`, synced with
+   (`f154ac13-806e-4511-8f6e-1664fb5ff34d`, kept as a separate copy of `app/`, synced with
    `tools/sync-marketplace-copy.sh --deploy`). The Codegeist app stays unlisted so its install link works.
 2. **Link URLs:** all four pages are live (see Links).
 3. **Privacy page:** rewritten; it now discloses the error log line. Since the Dec 21 2026 rejection

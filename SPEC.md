@@ -77,7 +77,7 @@ Scanner (app/src/scanner), added Dec 10. All changes are additive; every contrac
 
 ## Contract notes (orchestrator, Dec 10 evening)
 - TARGET IS CODEGEIST. Dorien asked for TWO separate teams on Dec 10: this repo is the Atlassian Codegeist
-  entry; the Open Agentic Web Challenge entry is a different project in ~/Projects/pq-agent-trust.
+  entry; the Open Agentic Web Challenge entry is a different project in its own repository.
   A first team run wrongly retargeted this repo to OAW; that was reverted. Do not retarget again.
 - Agent tools live in app/src/rovo/ (TOOLS + TOOL_SCHEMAS, storage injected via ctx.store, keys in DEFAULT_KEYS,
   writers APPEND repo ids to `pq:scans:index`). Forge resolvers, Rovo actions and rovo:mcp wrap these.

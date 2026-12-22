@@ -25,8 +25,9 @@ and points each finding at its replacement: ML-KEM (FIPS 203), ML-DSA (FIPS 204)
 - **PR guard**: checks a pull request's changed files and blocks new Shor-broken crypto at high or
   critical severity in production code.
 - **CBOM export** (CycloneDX 1.6), a snippet checker, a portfolio page and admin settings.
-- **Rovo agent "PQ Ready"** with five actions (scan summary, list findings, explain finding,
-  migration plan, check snippet). The same five actions are exposed to outside AI clients through a
+- **Rovo agent "PQ Ready"** with six actions: five read-only (scan summary, list findings,
+  explain finding, migration plan, check snippet) and one that creates Jira issues after you confirm. The
+  five read-only actions are also exposed to outside AI clients through a
   `rovo:mcp` server. `skills/pq-ready/SKILL.md` tells third-party agents how to use them.
 
 The UI is UI Kit (`render: native`). There is no sample mode: every number comes from a real scan.
@@ -35,7 +36,7 @@ The UI is UI Kit (`render: native`). There is no sample mode: every number comes
 
 | Path | What it is |
 |---|---|
-| `app/manifest.yml` | Forge manifest: Jira project page, global page, admin page, queue consumer, Rovo agent, 5 actions, `rovo:mcp`. |
+| `app/manifest.yml` | Forge manifest: Jira project page, global page, admin page, queue consumer, Rovo agent, 6 actions, `rovo:mcp`. |
 | `app/src/scanner/` | Scanner engine. Pure ESM JavaScript, no Forge imports. Crypto inventory over 13+ languages and config formats, PEM parsing with redaction, readiness score, 3-wave plan, CBOM, PR finding diff. See `app/src/scanner/README.md`. |
 | `app/src/rovo/` | The five agent tools (`index.js`) and their Forge action handlers (`forge.js`). |
 | `app/src/forge/` | Resolver, scan worker, Bitbucket client, Jira issue sync, PR guard, KVS storage. |
